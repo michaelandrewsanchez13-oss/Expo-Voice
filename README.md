@@ -1,3 +1,175 @@
-# New repo
+# Expo Voice
 
-This repo was created by a Cursor cloud agent.
+Expo Voice is the phone host for Expo, RevenueLabs' AI sales desk. A guest calls the restaurant. Elena answers, in a normal voice, and can check the hours, the menu, a table, or a private event. Catering inquiries become a scored lead with a drafted text. **Nothing is texted until the owner presses Approve.**
+
+This repo is the Track 1 entry for the [Twilio Voice AI Hackathon](https://twilio.devpost.com/) (deadline January 25, 2027). It is MIT licensed. See `LICENSE`.
+
+The sample restaurant, **Mesa Verde**, is fictional: an upscale Californian bistro at 100 Citrus Row in Palm Desert. Swap it for a real restaurant by editing one YAML file.
+
+## If you run the restaurant
+
+You do not need to read the code. Sit with someone technical for the install below, then use the desk yourself.
+
+On a call, the host can:
+
+1. Answer hours, the address, parking, dishes, and prices in short spoken sentences.
+2. Take a reservation (party size, day, time, name, phone), check that the seating is open, read it back, and book it only after the caller says yes.
+3. Hear a catering or large-party inquiry, collect the date, guest count, place, occasion, budget per person, dietary needs, and a callback number, then score it hot, warm, or cold.
+4. Save a quote outline and a follow-up text marked **pending owner approval**. The caller is told that nothing is sent until you approve it.
+5. Transfer to your host stand when someone asks, or take a message if that number is not set.
+6. Keep a transcript and a one-line outcome for every call.
+
+Allergy questions never get a guarantee. The host says what the menu lists, says it cannot promise an allergen-free kitchen, and flags the request for the chef.
+
+### How a lead is scored
+
+Points add up. The thresholds live in the restaurant file, so you can change them.
+
+| Signal | Points |
+| --- | --- |
+| Budget at or above $50 per person | +3 |
+| Budget at or above $35 and under $50 | +1 |
+| 20 or more guests | +2 |
+| 12 to 19 guests | +1 |
+| Inside the Coachella Valley service area | +2 |
+| Outside that area | -2 |
+| Wedding, rehearsal, corporate, holiday, buyout, or gala | +1 |
+| Caller is ready to book or asked for a quote | +2 |
+| Event is within 14 days | +1 |
+
+Hot is 6 or more, with a budget and a date, and not an out-of-area event under $50 a person. Warm is 3 to 5. Everything else is cold. A missing budget or date cannot be hot.
+
+## Install
+
+Your technical partner runs these from this folder. You need [Node.js 20 or newer](https://nodejs.org).
+
+```bash
+npm run setup
+npm test
+npm run demo
+npm start
+```
+
+`npm run setup` copies `.env.example` to `.env` if you do not already have one, then installs packages. No API keys are required for the tests, the demo, or the desk.
+
+Then open [the Mesa Verde desk](http://127.0.0.1:4317/). The first screen is empty until a call comes in. Press **Run sample calls** to hear what a Friday reservation and a rehearsal-dinner inquiry look like. The catering card stays under **Needs you** until you approve it.
+
+## Try a call without a phone
+
+```bash
+npm run demo
+```
+
+That plays two full calls with the built-in host: a reservation, then a catering lead. Both must finish or the command fails.
+
+To type a call yourself:
+
+```bash
+npm run sim
+```
+
+`/quit` hangs up. Add `--llm` after the script name (`npm run sim -- chat --llm`) once an API key is in `.env`. Scripted `npm run demo` stays on the built-in host so it does the same thing every time.
+
+## The owner desk
+
+[http://127.0.0.1:4317/](http://127.0.0.1:4317/) shows leads waiting for you, reservations, and call transcripts.
+
+**Approve and send text** sends the draft you are looking at, through Twilio, to the number the caller gave. It does not write a new message. **Decline** keeps the lead and sends nothing. Approving twice does not send a second text.
+
+Until Twilio is connected, Approve stays in the queue and the desk says so. Set `DASHBOARD_TOKEN` in `.env` before anyone else can open the link. The desk will tell you if that token is still blank.
+
+## Point a Twilio number at it
+
+Twilio hears the caller and speaks the replies ([ConversationRelay](https://www.twilio.com/docs/voice/conversationrelay)). This app decides what to say and which tools to use.
+
+1. Create a [Twilio account](https://www.twilio.com/try-twilio) and buy a voice-capable phone number.
+2. In the console, open **Voice > Settings > General** (or Privacy) and accept the predictive and generative AI addendum. ConversationRelay will not connect until you do.
+3. In `.env`, set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_PHONE_NUMBER` (the number you bought, like `+17605550100`).
+4. Set `HUMAN_TRANSFER_NUMBER` to the host stand. If you leave it blank, the agent takes a message instead of transferring.
+5. Set `DASHBOARD_TOKEN` to a long random string.
+6. Start the app: `npm start`.
+7. Expose it with a tunnel. [ngrok](https://ngrok.com/) is the usual choice:
+
+   ```bash
+   ngrok http 4317
+   ```
+
+   Copy the `https://` address, with no trailing slash, into `PUBLIC_BASE_URL`, and restart `npm start`.
+8. Set `SKIP_TWILIO_SIGNATURE=false` so random clients cannot hit the voice webhook.
+9. On the Twilio number, set the voice webhook to `POST https://YOUR-TUNNEL/voice`.
+10. Call the number. The first words should be Elena's greeting. Press 0 to ask for the host stand.
+
+The same `.env` values are what send an approved follow-up text. The sender is `TWILIO_PHONE_NUMBER`.
+
+For a host you leave running, any Node host works: a small VM, Render, Fly, or Railway. It must accept HTTPS on `/voice` and secure WebSockets on `/voice/relay`. Set `PUBLIC_BASE_URL` to that origin. ConversationRelay will not connect to a `ws://` address.
+
+## Choose a model
+
+`LLM_PROVIDER=auto` uses OpenAI when `OPENAI_API_KEY` is set, otherwise Anthropic when `ANTHROPIC_API_KEY` is set, otherwise the built-in host. Force one with `local`, `openai`, or `anthropic`.
+
+| Variable | Purpose |
+| --- | --- |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI tool calling. Default model `gpt-4o-mini`. |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Anthropic tool calling. Default model `claude-sonnet-4-5`. |
+
+The built-in host and the live models share the same tools: hours, menu, availability, reservations, leads, chef flags, transfer, and messages. A live model is what you want on the real phone line. The built-in host is what the tests and `npm run demo` run, so the restaurant flows work with no key.
+
+## Onboard another restaurant
+
+Copy `restaurants/mesa-verde.yaml` and point `RESTAURANT_CONFIG` at the copy. The file holds the name, the greeting, hours, menu, prices, allergens, service area, seating cap, and the scoring thresholds. There are no secrets in it. Restart the app after you save.
+
+Parties larger than `policies.maxPartyOnPhone` (8 at Mesa Verde) are treated as private events, not as a normal reservation.
+
+## How a call moves
+
+```mermaid
+sequenceDiagram
+  participant Caller
+  participant Twilio
+  participant Expo as Expo Voice
+  participant Model as OpenAI or Anthropic
+  participant Desk as Owner desk
+
+  Caller->>Twilio: Dials the restaurant
+  Twilio->>Expo: POST /voice
+  Expo-->>Twilio: ConversationRelay WebSocket
+  Twilio->>Expo: setup, then each finished caller turn
+  Expo->>Model: Short prompt plus tools
+  Model-->>Expo: Speech, or a tool call
+  Expo->>Expo: Check seats, score a lead, write the call log
+  Expo-->>Twilio: Text tokens, interruptible
+  Twilio-->>Caller: Spoken reply
+  Note over Expo,Desk: The lead stays pending. The call path cannot send SMS.
+  Desk->>Expo: Owner presses Approve
+  Expo->>Twilio: SMS of the exact draft
+  Twilio-->>Caller: Follow-up text
+```
+
+A transfer sends ConversationRelay an `end` message. Twilio posts `HandoffData` to `/voice/relay-action`, and the app returns `<Dial>` to `HUMAN_TRANSFER_NUMBER`.
+
+More detail is in [ARCHITECTURE.md](ARCHITECTURE.md). The recording script is [DEMO_SCRIPT.md](DEMO_SCRIPT.md). The Devpost paste is [SUBMISSION.md](SUBMISSION.md).
+
+## Tests
+
+```bash
+npm test
+```
+
+They cover a Friday hours question, a closed Monday, parking, a full reservation with read-back, a full seating that offers another time, a hot catering lead that is not texted, warm and cold scores, a transfer, a message when no host number is set, an allergy answer that never says the dish is safe, both model adapters, ConversationRelay TwiML, and the approve button.
+
+## Demo video
+
+Judges should see a live call in the first 15 seconds. [DEMO_SCRIPT.md](DEMO_SCRIPT.md) is the three-minute script. Record it after the Twilio number answers, post it publicly on YouTube, and put the link in the Devpost form. Trim setup and dead air. The written story belongs in [SUBMISSION.md](SUBMISSION.md), not in the video.
+
+## What is still needed before judges can call
+
+The software in this repo runs today. A public phone number does not, until these exist:
+
+- A Twilio account, with the ConversationRelay AI addendum accepted.
+- A purchased Twilio phone number, webhook set to `POST /voice`.
+- `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_PHONE_NUMBER` in `.env`.
+- An OpenAI or Anthropic API key if you want the live model instead of the built-in host.
+- `HUMAN_TRANSFER_NUMBER` if transfers should ring a person.
+- A public `https` and `wss` origin (`ngrok` or a small host) in `PUBLIC_BASE_URL`.
+- `DASHBOARD_TOKEN` set, and `SKIP_TWILIO_SIGNATURE=false`.
+- A public Git host if this project is still only on your machine, the MIT `LICENSE` at the root, the YouTube demo, and the testing number pasted into Devpost. [SUBMISSION.md](SUBMISSION.md) is the form text.

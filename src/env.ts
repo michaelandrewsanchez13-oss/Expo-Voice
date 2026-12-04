@@ -1,0 +1,76 @@
+import path from "node:path";
+import { repoRoot } from "./root.js";
+import { normalizePhone } from "./phones.js";
+
+export type LlmChoice = "auto" | "openai" | "anthropic" | "local";
+
+export type Env = {
+  port: number;
+  publicBaseUrl: string | null;
+  restaurantConfig: string;
+  storePath: string;
+  llmProvider: LlmChoice;
+  openAiKey: string | null;
+  openAiModel: string;
+  anthropicKey: string | null;
+  anthropicModel: string;
+  twilioAccountSid: string | null;
+  twilioAuthToken: string | null;
+  twilioPhoneNumber: string | null;
+  humanTransferNumber: string | null;
+  dashboardToken: string | null;
+  skipTwilioSignature: boolean;
+  demoRoutes: boolean;
+};
+
+function blank(value: string | undefined): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
+
+function flag(value: string | undefined, fallback: boolean): boolean {
+  if (value == null || value.trim() === "") return fallback;
+  return ["1", "true", "yes", "on"].includes(value.trim().toLowerCase());
+}
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const provider = (blank(source.LLM_PROVIDER) ?? "auto").toLowerCase();
+  if (!["auto", "openai", "anthropic", "local"].includes(provider)) {
+    throw new Error("LLM_PROVIDER must be auto, openai, anthropic, or local");
+  }
+  const transfer = blank(source.HUMAN_TRANSFER_NUMBER);
+  const twilioNumber = blank(source.TWILIO_PHONE_NUMBER);
+  return {
+    port: Number(source.PORT || 4317),
+    publicBaseUrl: blank(source.PUBLIC_BASE_URL)?.replace(/\/$/, "") ?? null,
+    restaurantConfig: blank(source.RESTAURANT_CONFIG) ?? "restaurants/mesa-verde.yaml",
+    storePath: path.resolve(repoRoot, blank(source.STORE_PATH) ?? "data/store.json"),
+    llmProvider: provider as LlmChoice,
+    openAiKey: blank(source.OPENAI_API_KEY),
+    openAiModel: blank(source.OPENAI_MODEL) ?? "gpt-4o-mini",
+    anthropicKey: blank(source.ANTHROPIC_API_KEY),
+    anthropicModel: blank(source.ANTHROPIC_MODEL) ?? "claude-sonnet-4-5",
+    twilioAccountSid: blank(source.TWILIO_ACCOUNT_SID),
+    twilioAuthToken: blank(source.TWILIO_AUTH_TOKEN),
+    twilioPhoneNumber: twilioNumber ? normalizePhone(twilioNumber) ?? twilioNumber : null,
+    humanTransferNumber: transfer ? normalizePhone(transfer) ?? transfer : null,
+    dashboardToken: blank(source.DASHBOARD_TOKEN),
+    skipTwilioSignature: flag(source.SKIP_TWILIO_SIGNATURE, true),
+    demoRoutes: flag(source.DEMO_ROUTES, true),
+  };
+}
+
+export function resolvedProvider(env: Env): "openai" | "anthropic" | "local" {
+  if (env.llmProvider === "local") return "local";
+  if (env.llmProvider === "openai") {
+    if (!env.openAiKey) throw new Error("OPENAI_API_KEY is required when LLM_PROVIDER=openai");
+    return "openai";
+  }
+  if (env.llmProvider === "anthropic") {
+    if (!env.anthropicKey) throw new Error("ANTHROPIC_API_KEY is required when LLM_PROVIDER=anthropic");
+    return "anthropic";
+  }
+  if (env.openAiKey) return "openai";
+  if (env.anthropicKey) return "anthropic";
+  return "local";
+}

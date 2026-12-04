@@ -1,0 +1,152 @@
+# Mesa Verde is fictional. Edit this file to onboard a real restaurant.
+# Nothing in here is a secret. Phone numbers and API keys live in .env.
+
+id: mesa-verde
+name: Mesa Verde
+hostName: Elena
+cuisine: Upscale Californian
+tagline: Wood fire, citrus, and desert produce on a quiet street in Palm Desert.
+
+address: 100 Citrus Row
+city: Palm Desert
+region: California
+postalCode: "92260"
+timezone: America/Los_Angeles
+spokenAddress: 100 Citrus Row in Palm Desert, California, one block south of El Paseo
+parking: Complimentary valet is at the Citrus Row entrance. Self-parking is in the lot behind the building, and the first hour is validated.
+
+greeting: Mesa Verde, this is Elena. I can help with hours, the menu, a table, or a private event.
+
+allergenPolicy: >
+  The kitchen is not allergen-free. The phone host may say what the menu lists,
+  and may flag a request for the chef, but must never guarantee that a dish is
+  safe or free of an allergen.
+
+policies:
+  holdMinutes: 15
+  maxPartyOnPhone: 8
+  lastSeatingMinutesBeforeClose: 45
+  cancellation: Parties of 5 or more should cancel at least 24 hours ahead.
+  dress: Smart casual.
+  kids: Children are welcome, and high chairs are available.
+  largeParty: Parties of 9 or more are planned as private dining or catering so the kitchen can staff them.
+
+# Keys are lowercase weekdays. An empty list means closed.
+hours:
+  monday: []
+  tuesday:
+    - { service: dinner, open: "17:00", close: "21:30" }
+  wednesday:
+    - { service: dinner, open: "17:00", close: "21:30" }
+  thursday:
+    - { service: dinner, open: "17:00", close: "21:30" }
+  friday:
+    - { service: dinner, open: "17:00", close: "22:30" }
+  saturday:
+    - { service: dinner, open: "17:00", close: "22:30" }
+  sunday:
+    - { service: brunch, open: "10:00", close: "14:00" }
+    - { service: dinner, open: "17:00", close: "21:00" }
+
+capacity:
+  seatsPerSlot: 36
+
+serviceArea:
+  - Palm Desert
+  - Palm Springs
+  - Rancho Mirage
+  - Indian Wells
+  - La Quinta
+  - Indio
+  - Cathedral City
+  - Coachella
+  - Desert Hot Springs
+
+scoring:
+  hotBudgetPerPerson: 50
+  warmBudgetPerPerson: 35
+  hotScore: 6
+  warmScore: 3
+  largeGuestCount: 20
+  midGuestCount: 12
+  soonDays: 14
+  highValueOccasions:
+    - wedding
+    - rehearsal
+    - corporate
+    - holiday
+    - buyout
+    - gala
+
+voice:
+  language: en-US
+  ttsProvider: Google
+  voice: en-US-Neural2-F
+  transcriptionProvider: Deepgram
+  speechModel: nova-3-general
+  interruptible: any
+
+menu:
+  - id: kampachi
+    name: Citrus-cured kampachi
+    description: Raw kampachi with citrus, chile, and olive oil.
+    price: 22
+    course: starter
+    tags: [gluten-free]
+    allergens: [fish]
+  - id: little-gem
+    name: Little gem and pistachio
+    description: Little gems, pistachio, and parmesan.
+    price: 16
+    course: starter
+    tags: [vegetarian, gluten-free]
+    allergens: [dairy, nuts]
+  - id: dates
+    name: Fire-roasted dates
+    description: Medjool dates, chiles, and sheep's-milk cheese.
+    price: 14
+    course: starter
+    tags: [vegetarian, gluten-free]
+    allergens: [dairy]
+  - id: ribeye
+    name: Dry-aged ribeye
+    description: Wood-fired ribeye with charred onion.
+    price: 68
+    course: main
+    tags: [gluten-free]
+    allergens: []
+  - id: branzino
+    name: Wood-grilled branzino
+    description: Whole branzino, preserved lemon, and herbs. Grilled on a shared grate.
+    price: 42
+    course: main
+    tags: [gluten-free]
+    allergens: [fish]
+  - id: risotto
+    name: Squash risotto
+    description: Brown-butter squash risotto.
+    price: 32
+    course: main
+    tags: [vegetarian, gluten-free]
+    allergens: [dairy]
+  - id: chicken
+    name: Heritage chicken
+    description: Wood-roasted chicken with citrus pan sauce.
+    price: 36
+    course: main
+    tags: [gluten-free]
+    allergens: []
+  - id: olive-oil-cake
+    name: Olive oil cake
+    description: Orange olive oil cake with crème fraîche.
+    price: 14
+    course: dessert
+    tags: [vegetarian]
+    allergens: [gluten, egg, dairy]
+  - id: sorbet
+    name: Citrus sorbet
+    description: Lemon and blood orange sorbet.
+    price: 12
+    course: dessert
+    tags: [vegan, gluten-free]
+    allergens: []

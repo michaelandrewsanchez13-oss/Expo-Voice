@@ -1,0 +1,126 @@
+import type { Server } from "node:http";
+import { WebSocketServer, type WebSocket } from "ws";
+import { CallSession } from "../agent/session.js";
+import type { ToolModel } from "../agent/llm.js";
+import type { Env } from "../env.js";
+import type { SessionRegistry } from "../registry.js";
+import type { Restaurant } from "../restaurant.js";
+import type { Store } from "../store.js";
+import { TwilioSpeaker, playbackWaitMs } from "./speaker.js";
+import { validSocket } from "./signature.js";
+
+export type RelayDeps = {
+  env: Env;
+  restaurant: Restaurant;
+  store: Store;
+  model: ToolModel | null;
+  registry: SessionRegistry;
+  now?: () => Date;
+};
+
+type RelayMessage = {
+  type?: string;
+  callSid?: string;
+  from?: string;
+  to?: string;
+  connectionType?: string;
+  voicePrompt?: string;
+  last?: boolean;
+  digit?: string;
+  utteranceUntilInterrupt?: string;
+  description?: string;
+};
+
+export function attachRelay(server: Server, deps: RelayDeps): WebSocketServer {
+  const wss = new WebSocketServer({ server, path: "/voice/relay" });
+  wss.on("connection", (socket, request) => {
+    if (!validSocket(request, deps.env)) {
+      socket.close(1008, "invalid signature");
+      return;
+    }
+    bindSocket(socket, deps);
+  });
+  return wss;
+}
+
+function bindSocket(socket: WebSocket, deps: RelayDeps): void {
+  let session: CallSession | null = null;
+  let generation = 0;
+
+  socket.on("message", (raw) => {
+    void handleMessage(String(raw)).catch((error) => {
+      console.error("ConversationRelay message failed", error instanceof Error ? error.message : error);
+    });
+  });
+  socket.on("close", () => {
+    session?.finish();
+  });
+
+  async function handleMessage(raw: string): Promise<void> {
+    const message = JSON.parse(raw) as RelayMessage;
+    if (message.type === "setup") {
+      const callSid = message.callSid || `CA${Date.now()}`;
+      const existing = deps.registry.get(callSid);
+      if (existing && message.connectionType === "reconnect") {
+        session = existing;
+        return;
+      }
+      session = new CallSession({
+        restaurant: deps.restaurant,
+        store: deps.store,
+        model: deps.model,
+        now: deps.now?.() ?? new Date(),
+        callSid,
+        from: message.from || "unknown",
+        to: message.to || deps.env.twilioPhoneNumber || deps.restaurant.name,
+        transferNumber: deps.env.humanTransferNumber,
+        source: "phone",
+      });
+      deps.registry.set(callSid, session);
+      return;
+    }
+    if (!session) return;
+    if (message.type === "interrupt") {
+      generation += 1;
+      session.interrupt(message.utteranceUntilInterrupt ?? "");
+      return;
+    }
+    if (message.type === "dtmf" && message.digit === "0") {
+      await respond("0");
+      return;
+    }
+    if (message.type === "prompt") {
+      if (message.last === false) return;
+      const text = message.voicePrompt?.trim() ?? "";
+      if (text) await respond(text);
+      return;
+    }
+    if (message.type === "error") console.error("ConversationRelay error", message.description ?? "");
+  }
+
+  async function respond(text: string): Promise<void> {
+    const current = session;
+    if (!current) return;
+    const mine = ++generation;
+    const speaker = new TwilioSpeaker((payload) => {
+      if (mine !== generation || socket.readyState !== socket.OPEN) return;
+      socket.send(JSON.stringify(payload));
+    });
+    const result = await current.say(text, (chunk) => speaker.push(chunk));
+    if (mine !== generation || result.aborted) {
+      speaker.cancel();
+      return;
+    }
+    speaker.finish(result.text, result.streamed);
+    if (!result.handoff || socket.readyState !== socket.OPEN) return;
+    await delay(playbackWaitMs(result.text));
+    if (mine !== generation || socket.readyState !== socket.OPEN) return;
+    socket.send(JSON.stringify({ type: "end", handoffData: JSON.stringify(result.handoff) }));
+  }
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}

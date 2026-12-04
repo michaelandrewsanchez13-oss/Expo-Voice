@@ -1,0 +1,268 @@
+import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
+import type { Env } from "../env.js";
+import { resolvedProvider } from "../env.js";
+import { buildSystemPrompt } from "./prompt.js";
+import { toolSpecs, type ToolSpec } from "./tools.js";
+import type { Restaurant } from "../restaurant.js";
+
+export type ToolTrace = { name: string; args: unknown; result: unknown };
+
+export type ModelState = { messages: unknown[] };
+
+export type ToolModel = {
+  provider: "openai" | "anthropic";
+  seedGreeting(state: ModelState, greeting: string): void;
+  noteInterrupt(state: ModelState, heard: string): void;
+  run(args: {
+    restaurant: Restaurant;
+    now: Date;
+    state: ModelState;
+    userText: string;
+    execute: (name: string, args: unknown) => Promise<unknown>;
+    onDelta?: (chunk: string) => void;
+  }): Promise<{ text: string; streamed: boolean; toolTrace: ToolTrace[] }>;
+};
+
+type LooseClient = {
+  chat: { completions: { create: (body: Record<string, unknown>) => Promise<unknown> } };
+};
+
+type LooseAnthropic = {
+  messages: { create: (body: Record<string, unknown>) => Promise<unknown> };
+};
+
+export function createToolModel(env: Env, clients?: { openai?: LooseClient; anthropic?: LooseAnthropic }): ToolModel | null {
+  const choice = resolvedProvider(env);
+  if (choice === "local") return null;
+  if (choice === "openai") {
+    const client = clients?.openai ?? (new OpenAI({ apiKey: env.openAiKey ?? "" }) as unknown as LooseClient);
+    return new OpenAiModel(client, env.openAiModel);
+  }
+  const client = clients?.anthropic ?? (new Anthropic({ apiKey: env.anthropicKey ?? "" }) as unknown as LooseAnthropic);
+  return new AnthropicModel(client, env.anthropicModel);
+}
+
+export class OpenAiModel implements ToolModel {
+  provider = "openai" as const;
+
+  constructor(
+    private readonly client: LooseClient,
+    private readonly model: string,
+  ) {}
+
+  seedGreeting(state: ModelState, greeting: string): void {
+    state.messages.push(
+      { role: "user", content: "(The call connected.)" },
+      { role: "assistant", content: greeting },
+    );
+  }
+
+  noteInterrupt(state: ModelState, heard: string): void {
+    const messages = state.messages as Array<{ role?: string; content?: unknown; tool_calls?: unknown }>;
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      const message = messages[index];
+      if (message.role === "assistant" && typeof message.content === "string" && !message.tool_calls) {
+        message.content = heard;
+        return;
+      }
+    }
+  }
+
+  async run(args: {
+    restaurant: Restaurant;
+    now: Date;
+    state: ModelState;
+    userText: string;
+    execute: (name: string, args: unknown) => Promise<unknown>;
+    onDelta?: (chunk: string) => void;
+  }): Promise<{ text: string; streamed: boolean; toolTrace: ToolTrace[] }> {
+    const messages = args.state.messages as Array<Record<string, unknown>>;
+    messages.push({ role: "user", content: args.userText });
+    const system = buildSystemPrompt(args.restaurant, args.now);
+    const trace: ToolTrace[] = [];
+    let streamed = false;
+    for (let round = 0; round < 4; round += 1) {
+      const turn = await this.complete(system, messages, args.onDelta);
+      if (turn.toolCalls.length) {
+        messages.push({
+          role: "assistant",
+          content: turn.content || null,
+          tool_calls: turn.toolCalls,
+        });
+        for (const call of turn.toolCalls) {
+          const parsedArgs = parseArgs(call.function.arguments);
+          const result = await args.execute(call.function.name, parsedArgs);
+          trace.push({ name: call.function.name, args: parsedArgs, result });
+          messages.push({
+            role: "tool",
+            tool_call_id: call.id,
+            content: JSON.stringify(result),
+          });
+        }
+        continue;
+      }
+      const text = turn.content.trim() || fallback();
+      messages.push({ role: "assistant", content: text });
+      streamed = turn.streamed;
+      return { text, streamed, toolTrace: trace };
+    }
+    const text = fallback();
+    messages.push({ role: "assistant", content: text });
+    return { text, streamed, toolTrace: trace };
+  }
+
+  private async complete(
+    system: string,
+    messages: Array<Record<string, unknown>>,
+    onDelta?: (chunk: string) => void,
+  ): Promise<{ content: string; streamed: boolean; toolCalls: ToolCall[] }> {
+    const body: Record<string, unknown> = {
+      model: this.model,
+      temperature: 0.3,
+      max_tokens: 220,
+      messages: [{ role: "system", content: system }, ...messages],
+      tools: openAiTools(toolSpecs),
+    };
+    if (!onDelta) {
+      const response = (await this.client.chat.completions.create(body)) as {
+        choices?: Array<{ message?: { content?: string | null; tool_calls?: ToolCall[] } }>;
+      };
+      const message = response.choices?.[0]?.message;
+      return { content: message?.content ?? "", toolCalls: message?.tool_calls ?? [], streamed: false };
+    }
+    const stream = (await this.client.chat.completions.create({ ...body, stream: true })) as AsyncIterable<{
+      choices?: Array<{ delta?: { content?: string; tool_calls?: Array<{ index: number; id?: string; function?: { name?: string; arguments?: string } }> } }>;
+    }>;
+    let content = "";
+    const calls = new Map<number, ToolCall>();
+    let emitted = false;
+    for await (const chunk of stream) {
+      const delta = chunk.choices?.[0]?.delta;
+      if (!delta) continue;
+      if (delta.tool_calls) {
+        for (const call of delta.tool_calls) {
+          const slot = calls.get(call.index) ?? { id: "", type: "function" as const, function: { name: "", arguments: "" } };
+          if (call.id) slot.id += call.id;
+          if (call.function?.name) slot.function.name += call.function.name;
+          if (call.function?.arguments) slot.function.arguments += call.function.arguments;
+          calls.set(call.index, slot);
+        }
+      }
+      if (delta.content) {
+        content += delta.content;
+        if (calls.size === 0) {
+          emitted = true;
+          onDelta(delta.content);
+        }
+      }
+    }
+    const toolCalls = [...calls.entries()].sort((a, b) => a[0] - b[0]).map(([, call]) => call);
+    return { content, toolCalls, streamed: emitted && toolCalls.length === 0 };
+  }
+}
+
+export class AnthropicModel implements ToolModel {
+  provider = "anthropic" as const;
+
+  constructor(
+    private readonly client: LooseAnthropic,
+    private readonly model: string,
+  ) {}
+
+  seedGreeting(state: ModelState, greeting: string): void {
+    state.messages.push(
+      { role: "user", content: "(The call connected.)" },
+      { role: "assistant", content: greeting },
+    );
+  }
+
+  noteInterrupt(state: ModelState, heard: string): void {
+    const messages = state.messages as Array<{ role?: string; content?: unknown }>;
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      const message = messages[index];
+      if (message.role !== "assistant") continue;
+      if (typeof message.content === "string") {
+        message.content = heard;
+        return;
+      }
+      if (Array.isArray(message.content) && !message.content.some((block) => (block as { type?: string }).type === "tool_use")) {
+        message.content = heard;
+        return;
+      }
+    }
+  }
+
+  async run(args: {
+    restaurant: Restaurant;
+    now: Date;
+    state: ModelState;
+    userText: string;
+    execute: (name: string, args: unknown) => Promise<unknown>;
+    onDelta?: (chunk: string) => void;
+  }): Promise<{ text: string; streamed: boolean; toolTrace: ToolTrace[] }> {
+    const messages = args.state.messages as Array<Record<string, unknown>>;
+    messages.push({ role: "user", content: args.userText });
+    const system = buildSystemPrompt(args.restaurant, args.now);
+    const trace: ToolTrace[] = [];
+    for (let round = 0; round < 4; round += 1) {
+      const response = (await this.client.messages.create({
+        model: this.model,
+        max_tokens: 400,
+        system,
+        tools: toolSpecs.map((tool) => ({
+          name: tool.name,
+          description: tool.description,
+          input_schema: tool.parameters,
+        })),
+        messages,
+      })) as { content?: Array<{ type: string; text?: string; id?: string; name?: string; input?: unknown }> };
+      const blocks = response.content ?? [];
+      const toolUses = blocks.filter((block) => block.type === "tool_use");
+      const text = blocks
+        .filter((block) => block.type === "text")
+        .map((block) => block.text ?? "")
+        .join("")
+        .trim();
+      if (toolUses.length) {
+        messages.push({ role: "assistant", content: blocks });
+        const results = [];
+        for (const block of toolUses) {
+          const result = await args.execute(block.name ?? "", block.input ?? {});
+          trace.push({ name: block.name ?? "", args: block.input ?? {}, result });
+          results.push({ type: "tool_result", tool_use_id: block.id, content: JSON.stringify(result) });
+        }
+        messages.push({ role: "user", content: results });
+        continue;
+      }
+      const finalText = text || fallback();
+      messages.push({ role: "assistant", content: finalText });
+      if (args.onDelta) args.onDelta(finalText);
+      return { text: finalText, streamed: Boolean(args.onDelta), toolTrace: trace };
+    }
+    const text = fallback();
+    messages.push({ role: "assistant", content: text });
+    return { text, streamed: false, toolTrace: trace };
+  }
+}
+
+type ToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
+
+function openAiTools(specs: ToolSpec[]): unknown[] {
+  return specs.map((tool) => ({
+    type: "function",
+    function: { name: tool.name, description: tool.description, parameters: tool.parameters },
+  }));
+}
+
+function parseArgs(raw: string): unknown {
+  try {
+    return JSON.parse(raw || "{}") as unknown;
+  } catch {
+    return {};
+  }
+}
+
+function fallback(): string {
+  return "I can help with hours, the menu, a table, or a private event. What do you need?";
+}

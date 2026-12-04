@@ -1,0 +1,130 @@
+import fs from "node:fs";
+import path from "node:path";
+import { EMPTY_STORE, type CallLog, type GuestMessage, type Lead, type Reservation, type StoreData } from "./types.js";
+
+export class Store {
+  private data: StoreData;
+  private mtime = 0;
+
+  constructor(private readonly file?: string, initial?: StoreData) {
+    if (initial) {
+      this.data = structuredClone(initial);
+      return;
+    }
+    this.data = structuredClone(EMPTY_STORE);
+    if (file) this.reload();
+  }
+
+  static memory(initial?: StoreData): Store {
+    return new Store(undefined, initial ?? EMPTY_STORE);
+  }
+
+  private reload(): void {
+    if (!this.file || !fs.existsSync(this.file)) return;
+    const stat = fs.statSync(this.file);
+    if (stat.mtimeMs === this.mtime) return;
+    const parsed = JSON.parse(fs.readFileSync(this.file, "utf8")) as StoreData;
+    this.data = {
+      reservations: parsed.reservations ?? [],
+      leads: parsed.leads ?? [],
+      messages: parsed.messages ?? [],
+      calls: parsed.calls ?? [],
+    };
+    this.mtime = stat.mtimeMs;
+  }
+
+  private persist(): void {
+    if (!this.file) return;
+    fs.mkdirSync(path.dirname(this.file), { recursive: true });
+    const tmp = `${this.file}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2));
+    fs.renameSync(tmp, this.file);
+    this.mtime = fs.statSync(this.file).mtimeMs;
+  }
+
+  snapshot(): StoreData {
+    this.reload();
+    return structuredClone(this.data);
+  }
+
+  get reservations(): Reservation[] {
+    this.reload();
+    return this.data.reservations;
+  }
+
+  get leads(): Lead[] {
+    this.reload();
+    return this.data.leads;
+  }
+
+  get messages(): GuestMessage[] {
+    this.reload();
+    return this.data.messages;
+  }
+
+  get calls(): CallLog[] {
+    this.reload();
+    return this.data.calls;
+  }
+
+  addReservation(reservation: Reservation): Reservation {
+    this.reload();
+    this.data.reservations.push(reservation);
+    this.persist();
+    return reservation;
+  }
+
+  seatsUsed(date: string, time: string): number {
+    this.reload();
+    return this.data.reservations
+      .filter((reservation) => reservation.date === date && reservation.time === time && reservation.status === "confirmed")
+      .reduce((sum, reservation) => sum + reservation.partySize, 0);
+  }
+
+  addLead(lead: Lead): Lead {
+    this.reload();
+    this.data.leads.push(lead);
+    this.persist();
+    return lead;
+  }
+
+  getLead(id: string): Lead | undefined {
+    this.reload();
+    return this.data.leads.find((lead) => lead.id === id);
+  }
+
+  updateLead(id: string, patch: Partial<Lead>): Lead | undefined {
+    this.reload();
+    const lead = this.data.leads.find((item) => item.id === id);
+    if (!lead) return undefined;
+    Object.assign(lead, patch);
+    this.persist();
+    return lead;
+  }
+
+  addMessage(message: GuestMessage): GuestMessage {
+    this.reload();
+    this.data.messages.push(message);
+    this.persist();
+    return message;
+  }
+
+  getReservation(id: string): Reservation | undefined {
+    this.reload();
+    return this.data.reservations.find((reservation) => reservation.id === id);
+  }
+
+  upsertCall(call: CallLog): CallLog {
+    this.reload();
+    const index = this.data.calls.findIndex((item) => item.id === call.id);
+    if (index >= 0) this.data.calls[index] = call;
+    else this.data.calls.push(call);
+    this.persist();
+    return call;
+  }
+
+  getCallBySid(callSid: string): CallLog | undefined {
+    this.reload();
+    return this.data.calls.find((call) => call.callSid === callSid);
+  }
+}
