@@ -80,6 +80,14 @@ Keep the reservation and catering story as the main video. This scene shows the 
 
 Cut to the desk. The kitchen ticket is there, with the total, and nothing was texted to the guest. If you have ten seconds left, flash the benchmark line: 1,000 train orders and 1,000 held-out orders, 100% exact ticket match, text only, not live audio.
 
+## Third scene — Expo Kitchen (a separate cut)
+
+Charcoal Bar, the owner's Palm Desert konro room. Open the pass at `/kitchen` and load the peak rush.
+
+The log, around 7:00 PM: "Fire table 15: one yakisoba on wok." "Fire table 17: one gyoza no onion on fry." "Table 8 cucumber at 11 minutes, 4 left."
+
+Say, in one breath, that 30 simulated nights and 10 held-out nights kept every plate accounted for, Expo got 99.6% out within 15 minutes, and the constraint is one cold cook, not the grill. Say it is a simulation. Cut.
+
 ## Shot list
 
 - Phone screen or a speakerphone, so the ring and Elena's first sentence are visible and audible.

@@ -130,6 +130,16 @@ Copy `restaurants/mesa-verde.yaml` and point `RESTAURANT_CONFIG` at the copy. Th
 
 Parties larger than `policies.maxPartyOnPhone` (8 at Mesa Verde) are treated as private events, not as a normal reservation.
 
+## Expo Kitchen
+
+Charcoal Bar is the owner's Palm Desert draft: Japanese-inspired, cooked on a binchotan konro. The menu and wine list are in `restaurants/charcoal-bar.yaml`. Food prices are placeholders. Expo Kitchen is the expediter. Tickets from the dining room, a POS, or the voice agent are routed to konro, fry, wok, cold, pastry, or bar. The pass calls fires and pickups in short kitchen language, tracks each plate's clock, holds a fast plate so a wave lands together, and warns when a plate has four minutes left inside the 15-minute goal. An 86 voids the plate instead of losing it. Allergies are called out and the station has to answer back before the plate is fired. A refire keeps the same plate id. The kitchen display is [the pass](http://127.0.0.1:4317/kitchen). Spoken callouts are a hook only, with a female voice placeholder named `charcoal-pass`.
+
+```bash
+npm run sim:kitchen
+```
+
+That runs 30 seeded nights and 10 held-out nights, once with Expo and once with first-in-first-out. Ticket accuracy is 100% on both: lost 0, duplicate 0, misrouted 0. On the 30 train nights (about 66 covers a night) Expo gets 99.6% of plates out within 15 minutes, average 5m 36s, 95th percentile 10m 8s. First-in-first-out gets 99.9%, average 4m 46s, 95th percentile 8m 54s. Expo is a little slower because it waits so a wave hits the pass together. The held-out nights are 98.7% and 99.4%. The station that limits covers is cold, one garde manger, with about a 5 minute wait before fire. Konro at 14 sticks is not the limit in this mix. Staff a second cold cook before adding seats. This is a simulation, not a record of live service. Details are in `sim/results/summary.md`.
+
 ## How a call moves
 
 ```mermaid

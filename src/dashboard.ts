@@ -33,6 +33,7 @@ export function renderDesk(data: DeskData): string {
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Avenir Next", "Segoe UI", sans-serif; }
     header { background: var(--olive); color: #f6f1e7; }
+    header a { color: #f6f1e7; }
     header .wrap, main { max-width: 980px; margin: 0 auto; padding: 0 20px; }
     header .wrap { padding-top: 28px; padding-bottom: 22px; }
     .brand { letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; opacity: 0.8; }
@@ -71,7 +72,7 @@ export function renderDesk(data: DeskData): string {
 <body>
   <header>
     <div class="wrap">
-      <div class="brand">Expo Voice · RevenueLabs</div>
+      <div class="brand">Expo Voice · RevenueLabs · <a href="/kitchen">Kitchen pass</a></div>
       <h1>${escapeHtml(data.restaurant.name)} desk</h1>
       <p class="sub">${escapeHtml(data.restaurant.tagline)} Follow-up texts stay here until you approve them. The phone host cannot send one on its own.</p>
       <div class="meta">

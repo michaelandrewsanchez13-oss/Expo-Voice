@@ -12,6 +12,8 @@ The owner desk lists that draft. Approve and send text delivers that exact messa
 
 Allergy answers stay careful. The host says what the menu lists, says it cannot guarantee an allergen-free kitchen, and flags the request for the chef.
 
+Expo Kitchen is the third piece, for the owner's own room, Charcoal Bar in Palm Desert. It takes the expediter's job: route every plate to konro, fry, wok, cold, pastry, or bar; call the fires; keep a wave together; warn when a plate is about to miss a 15-minute promise; and refuse to lose, duplicate, or misroute a ticket. A 30-night simulation and a held-out set compare that scheduling with first-in-first-out. Accuracy is 100% on both. Expo lands 99.6% of train-night plates inside 15 minutes. The single cold cook, not the konro, is what limits the room. The write-up is explicit that these are simulated nights, not a live service.
+
 A second mode, turned on in the restaurant file, takes counter orders. Desert Double Burgers is a fictional walk-up stand. The host builds items, sizes, and modifiers, accepts a change mid-order, offers fries once, reads the total, and only then prints a kitchen ticket. An optional webhook or SMS can notify the kitchen. A seeded benchmark runs 1,000 orders and a separate held-out 1,000 through that same conversation and scores the ticket exactly. On the built-in host both sets are 100% exact. That number is text-level accuracy on the generator's phrasings, not a claim about real phone audio.
 
 The sample restaurant is fictional: Mesa Verde, an upscale Californian bistro in Palm Desert. Hours, menu, policies, service area, and scoring live in `restaurants/mesa-verde.yaml`, so another restaurant is a config edit.

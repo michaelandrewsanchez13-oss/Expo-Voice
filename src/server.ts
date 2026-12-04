@@ -9,6 +9,10 @@ import { runScenario } from "./simulator/run.js";
 import type { SmsSender } from "./sms.js";
 import type { Store } from "./store.js";
 import { requestBase, validWebhook } from "./voice/signature.js";
+import { Kitchen } from "./kitchen/engine.js";
+import { loadCharcoalMenu } from "./kitchen/menu.js";
+import { planNight, runNight } from "./kitchen/simulate.js";
+import { renderKitchen } from "./kitchen/view.js";
 import { buildConversationRelayTwiml, buildHandoffTwiml, parseHandoff } from "./voice/twiml.js";
 
 export type AppDeps = {
@@ -19,9 +23,11 @@ export type AppDeps = {
   model: ToolModel | null;
   registry: SessionRegistry;
   now?: () => Date;
+  kitchen?: Kitchen;
 };
 
 export function createApp(deps: AppDeps): express.Express {
+  const pass = { kitchen: deps.kitchen ?? new Kitchen(loadCharcoalMenu(), "expo") };
   const app = express();
   app.set("trust proxy", true);
   app.use(express.urlencoded({ extended: false }));
@@ -75,6 +81,56 @@ export function createApp(deps: AppDeps): express.Express {
     const handoff = parseHandoff(req.body.HandoffData);
     const callerId = deps.env.twilioPhoneNumber ?? (typeof req.body.To === "string" ? req.body.To : undefined);
     res.type("text/xml").send(buildHandoffTwiml(handoff, callerId));
+  });
+
+  app.get("/kitchen", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).send(renderLocked());
+      return;
+    }
+    res.type("html").send(renderKitchen(pass.kitchen));
+  });
+
+  app.post("/api/kitchen/tickets", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).send(renderLocked());
+      return;
+    }
+    const items = Array.isArray(req.body.items) ? req.body.items : [];
+    pass.kitchen.submit({
+      tableId: String(req.body.tableId ?? req.body.table ?? "walkup"),
+      tableLabel: String(req.body.table ?? "1"),
+      wave: Number(req.body.wave ?? pass.kitchen.now),
+      at: pass.kitchen.now,
+      vip: Boolean(req.body.vip),
+      birthday: Boolean(req.body.birthday),
+      rush: Boolean(req.body.rush),
+      items: items.map((item: { itemId?: string; mods?: string[]; allergy?: string | null }) => ({
+        itemId: String(item.itemId ?? ""),
+        mods: item.mods ?? [],
+        allergy: item.allergy ?? null,
+      })),
+    });
+    res.redirect(303, "/kitchen");
+  });
+
+  app.post("/api/kitchen/sample", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).send(renderLocked());
+      return;
+    }
+    const menu = pass.kitchen.menu;
+    pass.kitchen = runNight(menu, planNight(menu, 11), "expo", 150 * 60);
+    res.redirect(303, "/kitchen");
+  });
+
+  app.post("/api/kitchen/tick", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).send(renderLocked());
+      return;
+    }
+    pass.kitchen.advanceTo(pass.kitchen.now + 60);
+    res.redirect(303, "/kitchen");
   });
 
   app.get(["/", "/owner"], (req, res) => {

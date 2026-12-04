@@ -14,13 +14,13 @@ const env = loadEnv();
 const restaurant = loadRestaurant(env.restaurantConfig);
 const store = new Store(env.storePath);
 const sms = createSmsSender(env);
-const kitchen = createKitchenNotifier(env, sms);
+const notifier = createKitchenNotifier(env, sms);
 const model = createToolModel(env);
 const registry = new SessionRegistry();
-const deps = { env, restaurant, store, sms, model, registry, kitchen };
+const deps = { env, restaurant, store, sms, model, registry };
 const app = createApp(deps);
 const server = createServer(app);
-attachRelay(server, deps);
+attachRelay(server, { ...deps, kitchen: notifier });
 
 server.listen(env.port, "0.0.0.0", () => {
   const provider = resolvedProvider(env);

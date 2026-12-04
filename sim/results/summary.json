@@ -1,0 +1,582 @@
+{
+  "train": {
+    "expo": {
+      "policy": "expo",
+      "nights": 30,
+      "coversTarget": 1965,
+      "coversSeated": 1959,
+      "submitted": 4973,
+      "served": 4858,
+      "voids": 115,
+      "lost": 0,
+      "duplicate": 0,
+      "misrouted": 0,
+      "stuck": 0,
+      "within15": 0.9958830794565665,
+      "averageSeconds": 336.1920543433512,
+      "p95Seconds": 608,
+      "worstTable": {
+        "label": "9",
+        "seconds": 1236
+      },
+      "stations": {
+        "konro": {
+          "capacity": 14,
+          "unit": "sticks",
+          "util": 0.07669021164021164,
+          "meanWait": 33.070945945945944,
+          "within15": 1,
+          "plates": 1480
+        },
+        "fry": {
+          "capacity": 2,
+          "unit": "baskets",
+          "util": 0.13075925925925927,
+          "meanWait": 110.32563025210084,
+          "within15": 1,
+          "plates": 476
+        },
+        "wok": {
+          "capacity": 2,
+          "unit": "burners",
+          "util": 0.07578703703703704,
+          "meanWait": 30.28436018957346,
+          "within15": 1,
+          "plates": 211
+        },
+        "cold": {
+          "capacity": 1,
+          "unit": "cook",
+          "util": 0.19019814814814814,
+          "meanWait": 309.01628222523743,
+          "within15": 0.9728629579375848,
+          "plates": 737
+        },
+        "pastry": {
+          "capacity": 1,
+          "unit": "hands",
+          "util": 0.05423888888888889,
+          "meanWait": 60.9375,
+          "within15": 1,
+          "plates": 400
+        },
+        "bar": {
+          "capacity": 3,
+          "unit": "pours",
+          "util": 0.05826358024691358,
+          "meanWait": 16.35135135135135,
+          "within15": 1,
+          "plates": 1554
+        }
+      },
+      "callouts": [
+        {
+          "at": 7200,
+          "text": "Table 8 cucumber at 11 minutes, 4 left."
+        },
+        {
+          "at": 7200,
+          "text": "Table 8 karaage at 11 minutes, 4 left."
+        },
+        {
+          "at": 7200,
+          "text": "Table 8 cucumber at 11 minutes, 4 left."
+        },
+        {
+          "at": 7215,
+          "text": "Fire table 15: one yakisoba on wok."
+        },
+        {
+          "at": 7230,
+          "text": "Fire table 17: one gyoza no onion on fry."
+        },
+        {
+          "at": 7230,
+          "text": "Fire table 8: one cucumber on cold."
+        },
+        {
+          "at": 7320,
+          "text": "Fire table 8: one pork belly on konro."
+        },
+        {
+          "at": 7410,
+          "text": "Fire table 8: one ramen on wok."
+        },
+        {
+          "at": 7455,
+          "text": "Fire table 2: one gyoza on fry."
+        },
+        {
+          "at": 7485,
+          "text": "Fire table 2: one Edamame on cold."
+        },
+        {
+          "at": 7500,
+          "text": "Fire table 10: one soft serve on pastry."
+        },
+        {
+          "at": 7560,
+          "text": "Fire table 7: one date on konro."
+        },
+        {
+          "at": 7590,
+          "text": "Fire table 10: one mochi on pastry."
+        },
+        {
+          "at": 7680,
+          "text": "Fire table 6: one soft serve on pastry."
+        },
+        {
+          "at": 7680,
+          "text": "Table 2 gyoza at 11 minutes, 4 left."
+        },
+        {
+          "at": 7770,
+          "text": "Fire table 6: one soft serve on pastry."
+        },
+        {
+          "at": 7800,
+          "text": "Fire table 2: one eggplant on konro."
+        },
+        {
+          "at": 7860,
+          "text": "Fire table 6: one mochi on pastry."
+        }
+      ]
+    },
+    "fifo": {
+      "policy": "fifo",
+      "nights": 30,
+      "coversTarget": 1965,
+      "coversSeated": 1959,
+      "submitted": 4973,
+      "served": 4861,
+      "voids": 112,
+      "lost": 0,
+      "duplicate": 0,
+      "misrouted": 0,
+      "stuck": 0,
+      "within15": 0.9993828430364122,
+      "averageSeconds": 285.6157169306727,
+      "p95Seconds": 534,
+      "worstTable": {
+        "label": "9",
+        "seconds": 1020
+      },
+      "stations": {
+        "konro": {
+          "capacity": 14,
+          "unit": "sticks",
+          "util": 0.07674801587301587,
+          "meanWait": 0.14179608372721134,
+          "within15": 1,
+          "plates": 1481
+        },
+        "fry": {
+          "capacity": 2,
+          "unit": "baskets",
+          "util": 0.13075925925925927,
+          "meanWait": 23.886554621848738,
+          "within15": 1,
+          "plates": 476
+        },
+        "wok": {
+          "capacity": 2,
+          "unit": "burners",
+          "util": 0.07578703703703704,
+          "meanWait": 9.312796208530806,
+          "within15": 1,
+          "plates": 211
+        },
+        "cold": {
+          "capacity": 1,
+          "unit": "cook",
+          "util": 0.1910037037037037,
+          "meanWait": 104.57374830852504,
+          "within15": 0.9959404600811907,
+          "plates": 739
+        },
+        "pastry": {
+          "capacity": 1,
+          "unit": "hands",
+          "util": 0.05423888888888889,
+          "meanWait": 58.6875,
+          "within15": 1,
+          "plates": 400
+        },
+        "bar": {
+          "capacity": 3,
+          "unit": "pours",
+          "util": 0.05826358024691358,
+          "meanWait": 16.235521235521237,
+          "within15": 1,
+          "plates": 1554
+        }
+      },
+      "callouts": [
+        {
+          "at": 7215,
+          "text": "Fire table 2: one gyoza on fry."
+        },
+        {
+          "at": 7320,
+          "text": "Fire table 8: one pork belly on konro; ordering one ramen."
+        },
+        {
+          "at": 7500,
+          "text": "Fire table 10: one mochi on pastry."
+        },
+        {
+          "at": 7560,
+          "text": "Fire table 7: one date on konro."
+        },
+        {
+          "at": 7575,
+          "text": "Fire table 10: one soft serve on pastry."
+        },
+        {
+          "at": 7680,
+          "text": "Fire table 6: one soft serve on pastry."
+        },
+        {
+          "at": 7770,
+          "text": "Fire table 6: one soft serve on pastry."
+        },
+        {
+          "at": 7800,
+          "text": "Fire table 2: one eggplant on konro; ordering one gyoza."
+        },
+        {
+          "at": 7860,
+          "text": "Fire table 6: one mochi on pastry."
+        },
+        {
+          "at": 8040,
+          "text": "86 Shishito. Do not fire another."
+        },
+        {
+          "at": 8400,
+          "text": "Fire table 17: one mochi on pastry."
+        },
+        {
+          "at": 8475,
+          "text": "Fire table 17: one mochi on pastry."
+        },
+        {
+          "at": 8535,
+          "text": "Fire table 13: two Suduiraut Sauternes 2011 on bar."
+        },
+        {
+          "at": 8550,
+          "text": "Fire table 17: one mochi on pastry."
+        },
+        {
+          "at": 8715,
+          "text": "VIP table 18."
+        },
+        {
+          "at": 8715,
+          "text": "Fire table 13: one onigiri light salt, one onigiri on konro."
+        },
+        {
+          "at": 8715,
+          "text": "Fire table 18: one Suduiraut Sauternes 2011, one Valdespino Inocente Fino, one Terre Nere Etna Rosso on bar."
+        },
+        {
+          "at": 8775,
+          "text": "Fire table 18: one Château de Peyrassol Rosé, one Marcel Lapierre Raisins Gaulois on bar."
+        }
+      ]
+    }
+  },
+  "heldOut": {
+    "expo": {
+      "policy": "expo",
+      "nights": 10,
+      "coversTarget": 661,
+      "coversSeated": 654,
+      "submitted": 1618,
+      "served": 1595,
+      "voids": 23,
+      "lost": 0,
+      "duplicate": 0,
+      "misrouted": 0,
+      "stuck": 0,
+      "within15": 0.987460815047022,
+      "averageSeconds": 348.6514106583072,
+      "p95Seconds": 645,
+      "worstTable": {
+        "label": "B2",
+        "seconds": 1414
+      },
+      "stations": {
+        "konro": {
+          "capacity": 14,
+          "unit": "sticks",
+          "util": 0.07410396825396826,
+          "meanWait": 39.68354430379747,
+          "within15": 1,
+          "plates": 474
+        },
+        "fry": {
+          "capacity": 2,
+          "unit": "baskets",
+          "util": 0.14904444444444445,
+          "meanWait": 168.10055865921788,
+          "within15": 0.9441340782122905,
+          "plates": 179
+        },
+        "wok": {
+          "capacity": 2,
+          "unit": "burners",
+          "util": 0.07008055555555555,
+          "meanWait": 24.43548387096774,
+          "within15": 1,
+          "plates": 62
+        },
+        "cold": {
+          "capacity": 1,
+          "unit": "cook",
+          "util": 0.19358333333333333,
+          "meanWait": 312.7186311787072,
+          "within15": 0.9619771863117871,
+          "plates": 263
+        },
+        "pastry": {
+          "capacity": 1,
+          "unit": "hands",
+          "util": 0.04039444444444444,
+          "meanWait": 48.45,
+          "within15": 1,
+          "plates": 100
+        },
+        "bar": {
+          "capacity": 3,
+          "unit": "pours",
+          "util": 0.058168518518518515,
+          "meanWait": 14.825918762088975,
+          "within15": 1,
+          "plates": 517
+        }
+      },
+      "callouts": [
+        {
+          "at": 7350,
+          "text": "Fire table 5: one cucumber on cold."
+        },
+        {
+          "at": 7380,
+          "text": "Fire table 2: one Selbach-Oster Riesling Kabinett on bar."
+        },
+        {
+          "at": 7560,
+          "text": "Fire table 2: one eggplant, one Chicken thigh on konro."
+        },
+        {
+          "at": 7560,
+          "text": "Fire table 3: one Château de Peyrassol Rosé on bar."
+        },
+        {
+          "at": 7740,
+          "text": "Fire table 3: two karaage on fry."
+        },
+        {
+          "at": 7770,
+          "text": "Fire table 2: one crudo on cold."
+        },
+        {
+          "at": 7860,
+          "text": "Fire table 5: one pork belly on konro."
+        },
+        {
+          "at": 7860,
+          "text": "Fire table 13: one Tengumai Yamahai Jikomi Junmai, one Tissot Crémant du Jura Indigène on bar."
+        },
+        {
+          "at": 7920,
+          "text": "VIP table 18."
+        },
+        {
+          "at": 7920,
+          "text": "Fire table 18: one Château de Peyrassol Rosé, one Presqu'ile Syrah 2022, one Tissot Crémant du Jura Indigène on bar."
+        },
+        {
+          "at": 7980,
+          "text": "Fire table 18: one Pépière Muscadet Clos des Briords on bar."
+        },
+        {
+          "at": 7995,
+          "text": "Fire table 2: one cucumber on cold."
+        },
+        {
+          "at": 7995,
+          "text": "Fire table 18: one La Furtiva Vi de Vila, one Akashi-Tai Shiraume Umeshu on bar."
+        },
+        {
+          "at": 8040,
+          "text": "Fire table 13: one pork belly on konro."
+        },
+        {
+          "at": 8100,
+          "text": "Fire table 18: one Chicken thigh, one Tsukune, one Wagyu, two date, one Shishito on konro; ordering one gyoza."
+        },
+        {
+          "at": 8100,
+          "text": "Fire table 17: one Dewazakura Dewasansan Junmai Ginjo, one Terre Nere Etna Rosso on bar."
+        },
+        {
+          "at": 8100,
+          "text": "Fire table 8: one Terre Nere Etna Rosso on bar."
+        },
+        {
+          "at": 8115,
+          "text": "Fire table 13: one Wagyu on konro."
+        }
+      ]
+    },
+    "fifo": {
+      "policy": "fifo",
+      "nights": 10,
+      "coversTarget": 661,
+      "coversSeated": 654,
+      "submitted": 1618,
+      "served": 1595,
+      "voids": 23,
+      "lost": 0,
+      "duplicate": 0,
+      "misrouted": 0,
+      "stuck": 0,
+      "within15": 0.9937304075235109,
+      "averageSeconds": 292.4595611285267,
+      "p95Seconds": 548,
+      "worstTable": {
+        "label": "B2",
+        "seconds": 1324
+      },
+      "stations": {
+        "konro": {
+          "capacity": 14,
+          "unit": "sticks",
+          "util": 0.07410396825396826,
+          "meanWait": 0.5379746835443038,
+          "within15": 1,
+          "plates": 474
+        },
+        "fry": {
+          "capacity": 2,
+          "unit": "baskets",
+          "util": 0.14904444444444445,
+          "meanWait": 72.31843575418995,
+          "within15": 0.9720670391061452,
+          "plates": 179
+        },
+        "wok": {
+          "capacity": 2,
+          "unit": "burners",
+          "util": 0.07008055555555555,
+          "meanWait": 7.016129032258065,
+          "within15": 1,
+          "plates": 62
+        },
+        "cold": {
+          "capacity": 1,
+          "unit": "cook",
+          "util": 0.19374444444444444,
+          "meanWait": 112.52851711026616,
+          "within15": 0.9809885931558935,
+          "plates": 263
+        },
+        "pastry": {
+          "capacity": 1,
+          "unit": "hands",
+          "util": 0.04039444444444444,
+          "meanWait": 46.65,
+          "within15": 1,
+          "plates": 100
+        },
+        "bar": {
+          "capacity": 3,
+          "unit": "pours",
+          "util": 0.058168518518518515,
+          "meanWait": 14.738878143133462,
+          "within15": 1,
+          "plates": 517
+        }
+      },
+      "callouts": [
+        {
+          "at": 7380,
+          "text": "Fire table 2: one Selbach-Oster Riesling Kabinett on bar."
+        },
+        {
+          "at": 7560,
+          "text": "Fire table 2: one eggplant, one Chicken thigh on konro; ordering one cucumber."
+        },
+        {
+          "at": 7560,
+          "text": "Fire table 3: one Château de Peyrassol Rosé on bar."
+        },
+        {
+          "at": 7680,
+          "text": "Fire table 2: one crudo on cold."
+        },
+        {
+          "at": 7740,
+          "text": "Fire table 3: two karaage on fry."
+        },
+        {
+          "at": 7860,
+          "text": "Fire table 5: one pork belly on konro."
+        },
+        {
+          "at": 7860,
+          "text": "Fire table 13: one Tengumai Yamahai Jikomi Junmai, one Tissot Crémant du Jura Indigène on bar."
+        },
+        {
+          "at": 7920,
+          "text": "VIP table 18."
+        },
+        {
+          "at": 7920,
+          "text": "Fire table 18: one Akashi-Tai Shiraume Umeshu, one Château de Peyrassol Rosé, one Presqu'ile Syrah 2022 on bar."
+        },
+        {
+          "at": 7995,
+          "text": "Fire table 18: one Tissot Crémant du Jura Indigène, one Pépière Muscadet Clos des Briords, one La Furtiva Vi de Vila on bar."
+        },
+        {
+          "at": 8040,
+          "text": "Fire table 13: one Wagyu, one pork belly on konro."
+        },
+        {
+          "at": 8100,
+          "text": "Fire table 18: one Shishito, one Wagyu, two date, one Chicken thigh, one Tsukune on konro; ordering one gyoza."
+        },
+        {
+          "at": 8100,
+          "text": "Fire table 17: one Dewazakura Dewasansan Junmai Ginjo, one Valdespino Inocente Fino, one Terre Nere Etna Rosso on bar."
+        },
+        {
+          "at": 8160,
+          "text": "Fire table 8: one Terre Nere Etna Rosso on bar."
+        },
+        {
+          "at": 8175,
+          "text": "Fire table 8: one Valdespino Inocente Fino, one Tissot Crémant du Jura Indigène on bar."
+        },
+        {
+          "at": 8220,
+          "text": "Fire table 8: one Yura Jurançon Sec 2023 on bar."
+        },
+        {
+          "at": 8235,
+          "text": "Fire table 7: one Suduiraut Sauternes 2011 on bar."
+        },
+        {
+          "at": 8250,
+          "text": "Fire table 7: one Presqu'ile Syrah 2022 on bar."
+        }
+      ]
+    }
+  }
+}

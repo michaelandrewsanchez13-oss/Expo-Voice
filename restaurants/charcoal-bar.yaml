@@ -1,0 +1,92 @@
+# Charcoal Bar, Palm Desert. S27 draft. Japanese-inspired, cooked over binchotan.
+# Food prices are placeholders from the owner's draft, pending costing.
+# Wine and sake names and prices are from the draft list. Glass is 5–6 oz, sake glass is 4 oz.
+
+id: charcoal-bar
+name: Charcoal Bar
+concept: S27
+city: Palm Desert
+region: California
+tagline: Japanese-inspired, desert-grown. Cooked over binchotan.
+service:
+  open: "17:00"
+  close: "21:30"
+  goalSeconds: 900
+  runnerSeconds: 45
+  allergyAckSeconds: 20
+  diningSeats: 46
+  barSeats: 10
+voice:
+  enabled: false
+  provider: placeholder
+  gender: female
+  name: charcoal-pass
+stations:
+  - { id: konro, name: Konro, capacity: 14, unit: sticks }
+  - { id: fry, name: Fry, capacity: 2, unit: baskets }
+  - { id: wok, name: Wok, capacity: 2, unit: burners }
+  - { id: cold, name: Cold, capacity: 1, unit: cook }
+  - { id: pastry, name: Pastry, capacity: 1, unit: hands }
+  - { id: bar, name: Bar, capacity: 3, unit: pours }
+items:
+  - { id: wagyu, name: Wagyu, price: 16, station: konro, course: skewer, cookSeconds: 360, plateSeconds: 25, onHand: 22, note: "salt, wasabi" }
+  - { id: chicken-thigh, name: Chicken thigh, price: 8, station: konro, course: skewer, cookSeconds: 420, plateSeconds: 20, onHand: 48, note: "house tare" }
+  - { id: tsukune, name: Tsukune, price: 9, station: konro, course: skewer, cookSeconds: 390, plateSeconds: 25, onHand: 40, note: "chicken meatball, egg yolk" }
+  - { id: pork-belly, name: Pork belly, call: "pork belly", price: 9, station: konro, course: skewer, cookSeconds: 450, plateSeconds: 20, onHand: 36, note: "yuzu kosho" }
+  - { id: date-bacon, name: Date and bacon, call: date, price: 8, station: konro, course: skewer, cookSeconds: 300, plateSeconds: 20, onHand: 36, note: "Coachella Valley Medjool, miso glaze" }
+  - { id: king-oyster, name: King oyster mushroom, call: "king oyster", price: 7, station: konro, course: skewer, cookSeconds: 360, plateSeconds: 20, onHand: 36, note: "garlic butter" }
+  - { id: shishito, name: Shishito, price: 7, station: konro, course: skewer, cookSeconds: 240, plateSeconds: 15, onHand: 48, note: "sea salt, lemon" }
+  - { id: gyoza, name: Pork and chive gyoza, call: gyoza, price: 12, station: fry, course: small, cookSeconds: 240, plateSeconds: 20, onHand: 40, allergens: [gluten], note: "chili crisp" }
+  - { id: karaage, name: Karaage, call: karaage, price: 13, station: fry, course: small, cookSeconds: 300, plateSeconds: 25, onHand: 36, allergens: [gluten], note: "crispy chicken, lemon, Japanese mayo" }
+  - { id: cucumber, name: Smashed cucumber, call: cucumber, price: 8, station: cold, course: small, cookSeconds: 90, plateSeconds: 20, onHand: 40, allergens: [sesame], note: "sesame, chili" }
+  - { id: miso-eggplant, name: Miso eggplant, call: eggplant, price: 11, station: konro, course: small, cookSeconds: 420, plateSeconds: 25, onHand: 30, allergens: [sesame], note: "charred, sesame" }
+  - { id: edamame, name: Edamame, price: 6, station: cold, course: small, cookSeconds: 80, plateSeconds: 15, onHand: 50, note: "chili salt" }
+  - { id: tuna-crudo, name: Tuna crudo, call: crudo, price: 17, station: cold, course: small, cookSeconds: 180, plateSeconds: 40, onHand: 16, allergens: [fish], note: "citrus ponzu, avocado" }
+  - { id: shio-ramen, name: Hand-pulled shio ramen, call: ramen, price: 19, station: wok, course: noodle, cookSeconds: 420, plateSeconds: 30, onHand: 40, allergens: [gluten], note: "chicken broth, charred scallion" }
+  - { id: yakisoba, name: Yakisoba, call: yakisoba, price: 17, station: wok, course: noodle, cookSeconds: 300, plateSeconds: 25, onHand: 36, allergens: [gluten], note: "wok-fired, pork, cabbage" }
+  - { id: yaki-onigiri, name: Yaki onigiri, call: onigiri, price: 7, station: konro, course: rice, cookSeconds: 300, plateSeconds: 20, onHand: 40, note: "grilled rice ball, miso butter" }
+  - { id: mochi, name: Mochi ice cream, call: mochi, price: 8, station: pastry, course: dessert, cookSeconds: 45, plateSeconds: 20, onHand: 40, note: "rotating flavors" }
+  - { id: soft-serve, name: Miso caramel soft serve, call: "soft serve", price: 9, station: pastry, course: dessert, cookSeconds: 60, plateSeconds: 20, onHand: 40, note: "sea salt" }
+
+  - { id: tissot-cremant, name: Tissot Crémant du Jura Indigène, price: 16, bottle: 68, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 24, note: "Jura, glass or bottle" }
+  - { id: raventos-de-nit, name: Raventós i Blanc de Nit Rosé, price: 14, bottle: 58, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 24, note: "Conca del Riu Anoia" }
+  - { id: pierre-peters, name: Pierre Péters Cuvée de Réserve Blanc de Blancs, price: 145, station: bar, course: drink, cookSeconds: 70, plateSeconds: 15, onHand: 6, note: "Champagne, bottle" }
+  - { id: pepiere-muscadet, name: Pépière Muscadet Clos des Briords, price: 14, bottle: 52, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 24, note: "Loire" }
+  - { id: grace-koshu, name: Grace Wine Koshu, price: 78, station: bar, course: drink, cookSeconds: 60, plateSeconds: 10, onHand: 8, note: "Yamanashi, bottle" }
+  - { id: yura-jurancon, name: Yura Jurançon Sec 2023, price: 14, bottle: 55, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 20, note: "Southwest France" }
+  - { id: selbach-riesling, name: Selbach-Oster Riesling Kabinett, price: 14, bottle: 52, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 24, note: "Mosel" }
+  - { id: louis-michel-chablis, name: Louis Michel Chablis, price: 82, station: bar, course: drink, cookSeconds: 60, plateSeconds: 10, onHand: 8, note: "Burgundy, bottle" }
+  - { id: sigalas-assyrtiko, name: Sigalas Assyrtiko, price: 85, station: bar, course: drink, cookSeconds: 60, plateSeconds: 10, onHand: 8, note: "Santorini, bottle" }
+  - { id: la-furtiva, name: La Furtiva Vi de Vila, price: 16, bottle: 72, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 16, note: "Spain" }
+  - { id: chateau-des-quarts, name: Château des Quarts Chardonnay 2023, price: 125, station: bar, course: drink, cookSeconds: 70, plateSeconds: 15, onHand: 6, note: "Burgundy, bottle" }
+  - { id: huet-vouvray, name: Huet Vouvray Sec Le Haut-Lieu, price: 135, station: bar, course: drink, cookSeconds: 70, plateSeconds: 15, onHand: 6, note: "Loire, bottle" }
+  - { id: pheasants-tears, name: Pheasant's Tears Rkatsiteli, price: 15, bottle: 58, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 16, note: "Kakheti" }
+  - { id: donkey-goat, name: Donkey and Goat Stone Crusher Roussanne, price: 78, station: bar, course: drink, cookSeconds: 60, plateSeconds: 10, onHand: 8, note: "California, bottle" }
+  - { id: berthet-bondet, name: Berthet-Bondet Côtes du Jura Tradition, price: 82, station: bar, course: drink, cookSeconds: 60, plateSeconds: 10, onHand: 8, note: "Jura, bottle" }
+  - { id: dario-princic, name: Dario Prinčič Trebez, price: 135, station: bar, course: drink, cookSeconds: 70, plateSeconds: 15, onHand: 4, note: "Friuli, bottle" }
+  - { id: clos-cibonne, name: Clos Cibonne Cuvée Tradition, price: 88, station: bar, course: drink, cookSeconds: 60, plateSeconds: 10, onHand: 8, note: "Provence, bottle" }
+  - { id: peyrassol, name: Château de Peyrassol Rosé, price: 16, bottle: 78, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 20, note: "Côtes de Provence" }
+  - { id: rolet-poulsard, name: Rolet Arbois Poulsard Vieilles Vignes, price: 78, station: bar, course: drink, cookSeconds: 60, plateSeconds: 10, onHand: 8, note: "Jura, bottle" }
+  - { id: lapierre-raisins, name: Marcel Lapierre Raisins Gaulois, price: 14, bottle: 52, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 24, note: "Beaujolais" }
+  - { id: baudry-chinon, name: Baudry Chinon Les Granges, price: 72, station: bar, course: drink, cookSeconds: 60, plateSeconds: 10, onHand: 8, note: "Loire, bottle" }
+  - { id: terre-nere, name: Terre Nere Etna Rosso, price: 16, bottle: 72, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 16, note: "Sicily" }
+  - { id: cerron-la-servil, name: Cerrón La Servil, price: 14, bottle: 55, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 20, note: "Jumilla" }
+  - { id: eyrie-pinot, name: The Eyrie Vineyards Pinot Noir, price: 95, station: bar, course: drink, cookSeconds: 60, plateSeconds: 10, onHand: 8, note: "Willamette Valley, bottle" }
+  - { id: ultreia-mencia, name: Raúl Pérez Ultreia Saint Jacques Mencía, price: 78, station: bar, course: drink, cookSeconds: 60, plateSeconds: 10, onHand: 8, note: "Bierzo, bottle" }
+  - { id: vajra-nebbiolo, name: G.D. Vajra Langhe Nebbiolo, price: 85, station: bar, course: drink, cookSeconds: 60, plateSeconds: 10, onHand: 8, note: "Piedmont, bottle" }
+  - { id: presquile-syrah, name: Presqu'ile Syrah 2022, price: 16, bottle: 72, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 16, note: "Santa Barbara" }
+  - { id: graillot-crozes, name: Alain Graillot Crozes-Hermitage, price: 95, station: bar, course: drink, cookSeconds: 60, plateSeconds: 10, onHand: 6, note: "Northern Rhône, bottle" }
+  - { id: renieri-syrah, name: Regina di Renieri Syrah, price: 95, station: bar, course: drink, cookSeconds: 60, plateSeconds: 10, onHand: 6, note: "Tuscany, bottle" }
+  - { id: krug, name: Krug Grande Cuvée 173ème Édition, price: 425, station: bar, course: drink, cookSeconds: 80, plateSeconds: 20, onHand: 3, note: "Champagne, bottle" }
+  - { id: dom-perignon, name: Dom Pérignon 2017, price: 395, station: bar, course: drink, cookSeconds: 80, plateSeconds: 20, onHand: 3, note: "Champagne, bottle" }
+  - { id: vajra-barolo, name: G.D. Vajra Barolo Bricco delle Viole, price: 285, station: bar, course: drink, cookSeconds: 70, plateSeconds: 15, onHand: 4, note: "Piedmont, bottle" }
+  - { id: jamet-cote-rotie, name: Domaine Jamet Côte-Rôtie, price: 295, station: bar, course: drink, cookSeconds: 70, plateSeconds: 15, onHand: 3, note: "Northern Rhône, bottle" }
+  - { id: valdespino-fino, name: Valdespino Inocente Fino, price: 12, bottle: 48, station: bar, course: drink, cookSeconds: 45, plateSeconds: 10, onHand: 20, note: "Jerez" }
+  - { id: suduiraut, name: Suduiraut Sauternes 2011, price: 22, bottle: 185, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 12, note: "2 oz pour or bottle" }
+  - { id: dewasansan, name: Dewazakura Dewasansan Junmai Ginjo, price: 14, bottle: 68, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 20, note: "Yamagata, 4 oz glass" }
+  - { id: tengumai, name: Tengumai Yamahai Jikomi Junmai, price: 14, bottle: 65, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 20, note: "Ishikawa" }
+  - { id: daishichi, name: Daishichi Kimoto Classic Junmai, price: 14, bottle: 72, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 16, note: "Fukushima" }
+  - { id: rihaku-nigori, name: Rihaku Dreamy Clouds Nigori, price: 78, station: bar, course: drink, cookSeconds: 60, plateSeconds: 10, onHand: 8, note: "Shimane, bottle" }
+  - { id: born-gold, name: Born Gold Junmai Daiginjo, price: 145, station: bar, course: drink, cookSeconds: 60, plateSeconds: 15, onHand: 6, note: "Fukui, 720 ml" }
+  - { id: bordelet-poire, name: Bordelet Poiré Authentique, price: 58, station: bar, course: drink, cookSeconds: 50, plateSeconds: 10, onHand: 8, note: "Normandy, bottle" }
+  - { id: akashi-umeshu, name: Akashi-Tai Shiraume Umeshu, price: 12, bottle: 55, station: bar, course: drink, cookSeconds: 45, plateSeconds: 10, onHand: 16, note: "Hyōgo, 2 oz or bottle" }

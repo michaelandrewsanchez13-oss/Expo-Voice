@@ -15,6 +15,7 @@
     "sim": "tsx src/simulator/cli.ts",
     "demo": "tsx src/simulator/cli.ts all",
     "bench": "tsx src/bench/cli.ts",
+    "sim:kitchen": "tsx src/sim/kitchen-cli.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
