@@ -8,6 +8,8 @@ import { createApp } from "./server.js";
 import { createKitchenNotifier } from "./ordering/kitchen.js";
 import { createSmsSender } from "./sms.js";
 import { Store } from "./store.js";
+import { attachEarpiece } from "./earpiece/relay.js";
+import type { EarpieceHub } from "./earpiece/hub.js";
 import { attachRelay } from "./voice/relay.js";
 
 const env = loadEnv();
@@ -21,10 +23,12 @@ const deps = { env, restaurant, store, sms, model, registry };
 const app = createApp(deps);
 const server = createServer(app);
 attachRelay(server, { ...deps, kitchen: notifier });
+attachEarpiece(server, app.get("earpiece") as EarpieceHub, env);
 
 server.listen(env.port, "0.0.0.0", () => {
   const provider = resolvedProvider(env);
   console.log(`Expo Voice desk   http://127.0.0.1:${env.port}/`);
+  console.log(`Earpiece          http://127.0.0.1:${env.port}/earpiece`);
   console.log(`Twilio voice URL  ${(env.publicBaseUrl ?? `http://127.0.0.1:${env.port}`) + "/voice"}`);
   console.log(`Restaurant        ${restaurant.name}`);
   console.log(`Host              ${provider === "local" ? "built-in (set an API key to use a live model)" : provider}`);

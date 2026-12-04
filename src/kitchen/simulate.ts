@@ -62,8 +62,16 @@ export function runStudy(menu: CharcoalMenu, nights: number, seed: number): { ex
   };
 }
 
-export function runNight(menu: CharcoalMenu, plan: NightPlan, policy: PolicyName, stopAt?: number): Kitchen {
+export function runNight(
+  menu: CharcoalMenu,
+  plan: NightPlan,
+  policy: PolicyName,
+  stopAt?: number,
+  hooks?: { voiceAck?: boolean; onKitchen?: (kitchen: Kitchen) => void; onTick?: (kitchen: Kitchen, now: number) => void },
+): Kitchen {
   const kitchen = new Kitchen(menu, policy);
+  kitchen.voiceAck = Boolean(hooks?.voiceAck);
+  hooks?.onKitchen?.(kitchen);
   let dining = menu.service.diningSeats;
   let bar = menu.service.barSeats;
   const waiting: { table: TablePlan; since: number }[] = [];
@@ -127,6 +135,7 @@ export function runNight(menu: CharcoalMenu, plan: NightPlan, policy: PolicyName
       if (kitchen.refire(plateId, now) || now > plan.refire.at + 40 * 60) refired = true;
     }
     kitchen.advanceTo(now);
+    hooks?.onTick?.(kitchen, now);
     if (stopAt != null && now >= stopAt) break;
   }
   if (stopAt == null) kitchen.drain(end + 2 * 3600);

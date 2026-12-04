@@ -1,6 +1,8 @@
 # Expo Voice
 
-Expo Voice is the phone host for Expo, RevenueLabs' AI sales desk. A guest calls the restaurant. Elena answers, in a normal voice, and can check the hours, the menu, a table, or a private event. Catering inquiries become a scored lead with a drafted text. **Nothing is texted until the owner presses Approve.**
+Expo is the voice of the restaurant, front of house and back of house.
+
+A guest calls. Elena answers, books a table or takes a catering lead, and **nothing is texted until the owner presses Approve.** When that table orders, Expo Kitchen routes every plate and speaks the fire into that cook's earpiece. The cook says "heard." The chef can push a note to one station without the others hearing it.
 
 This repo is the Track 1 entry for the [Twilio Voice AI Hackathon](https://twilio.devpost.com/) (deadline January 25, 2027). It is MIT licensed. See `LICENSE`.
 
@@ -70,7 +72,7 @@ npm run sim
 
 `/quit` hangs up. Add `--llm` after the script name (`npm run sim -- chat --llm`) once an API key is in `.env`. Scripted `npm run demo` stays on the built-in host so it does the same thing every time.
 
-## Counter orders
+## Appendix: counter orders
 
 Desert Double Burgers is a fictional walk-up stand in `restaurants/burger-stand.yaml`. Set `RESTAURANT_CONFIG` to that file and restart. Rio takes a takeout or drive-thru order: items, quantities, sizes, and modifiers. A caller can change the order before the end ("no onions on the second one", "make that two"). Rio offers fries once, and only when the order has no side yet, then reads the full ticket and the total. The kitchen ticket is saved after a yes. Set `KITCHEN_WEBHOOK_URL` or `KITCHEN_SMS_NUMBER` if the kitchen should get a copy. That path does not text the guest.
 
@@ -130,9 +132,62 @@ Copy `restaurants/mesa-verde.yaml` and point `RESTAURANT_CONFIG` at the copy. Th
 
 Parties larger than `policies.maxPartyOnPhone` (8 at Mesa Verde) are treated as private events, not as a normal reservation.
 
-## Expo Kitchen
+## Expo Kitchen earpiece
 
-Charcoal Bar is the owner's Palm Desert draft: Japanese-inspired, cooked on a binchotan konro. The menu and wine list are in `restaurants/charcoal-bar.yaml`. Food prices are placeholders. Expo Kitchen is the expediter. Tickets from the dining room, a POS, or the voice agent are routed to konro, fry, wok, cold, pastry, or bar. The pass calls fires and pickups in short kitchen language, tracks each plate's clock, holds a fast plate so a wave lands together, and warns when a plate has four minutes left inside the 15-minute goal. An 86 voids the plate instead of losing it. Allergies are called out and the station has to answer back before the plate is fired. A refire keeps the same plate id. The kitchen display is [the pass](http://127.0.0.1:4317/kitchen). Spoken callouts are a hook only, with a female voice placeholder named `charcoal-pass`.
+Charcoal Bar is the owner's Palm Desert draft: Japanese-inspired, cooked on a binchotan konro. The menu and wine list are in `restaurants/charcoal-bar.yaml`. Food prices are placeholders. The pass is [the kitchen board](http://127.0.0.1:4317/kitchen). The earpieces are [the station board](http://127.0.0.1:4317/earpiece).
+
+Each cook wears **one earbud** and stays on a live call. Expo speaks only that station's fires, pickups, and at-risk warnings. All-hands (an 86, a VIP, a big party) go to every ear. An allergy goes to the stations touching that plate, the pass, the sous, and the chef, and the plate cannot fire until someone says "heard." A missed allergy repeats at 20 seconds and escalates to the sous at 40. The chef can type or push-to-talk a note to one station, several, or everyone. Before service, Expo reads each station its part of the lineup: who is on, prep, VIPs, specials, and the 86 list.
+
+One ear stays open. Expo does not replace a spoken "hot" or the person beside you.
+
+### Why one ConversationRelay session per earpiece
+
+A conference announcement is one-way, and a conference coach channel is a whisper into one leg, not a place to parse "heard" or "eighty-six karaage." Raw Media Streams would make this app run its own speech-to-text and text-to-speech. ConversationRelay already does both, with barge-in, and it starts speaking as soon as we send a `text` token. One session per phone means konro never hears cold's fires. All-hands is the same sentence sent to each open session. The default voice is female, Google `en-US-Neural2-F`, set with `EXPO_TTS_VOICE`.
+
+```mermaid
+flowchart LR
+  Guest[Guest phone] --> Front[ConversationRelay guest line]
+  Front --> Elena[Elena]
+  Konro[Konro earbud] --> Ears[One ConversationRelay per station]
+  Cold[Cold earbud] --> Ears
+  Ears --> Hub[Expo earpiece hub]
+  Elena --> Desk[Owner desk]
+  Chef[Chef push to talk] --> Hub
+  Hub --> Ears
+```
+
+### Demo with no Twilio account
+
+```bash
+npm start
+```
+
+Open [the earpiece board](http://127.0.0.1:4317/earpiece). Press **Play the peak**. Konro hears the wagyu. Cold hears the sesame allergy and does not fire it. Type `heard` on cold. Press the chef channel, check only Cold, and send "Slow down table 12, they're still on drinks." Fry's column stays quiet. The browser speaks new lines in a female voice when it has one, and the text log is the fallback. Open [just konro](http://127.0.0.1:4317/earpiece/konro) and [just cold](http://127.0.0.1:4317/earpiece/cold) in two tabs if you want one device per station.
+
+```bash
+npm run sim:earpiece
+```
+
+Thirty simulated nights, seed `20261204`. Cooks answer a sampled 4–14 seconds after an allergy, 20% miss the first call, and 15% never answer until the sous does. This is a simulation, not a recording of a line. Results in `sim/results/earpiece.md`:
+
+- 27 allergy answers. Median **13s**, 95th percentile **55s** (that tail is the sous picking up a missed ack).
+- **3** escalations to the sous.
+- Busiest ear in the 7–8 PM hour: the pass, at **4** messages in one minute. Cap is 8. No station went over it. Held-out (10 nights): median 12s, 0 escalations, pass still at 4.
+
+```bash
+npm run sim:kitchen
+```
+
+That earlier study is the expediter against first-in-first-out, without the earpiece delay. Ticket accuracy is 100% on both. On 30 train nights Expo gets 99.6% of plates out within 15 minutes (average 5m 36s, 95th 10m 8s). First-in-first-out gets 99.9% (average 4m 46s, 95th 8m 54s). Expo waits so a wave lands together. The limit is one cold cook, about a 5 minute wait before fire. Staff two on cold before adding seats. Details in `sim/results/summary.md`.
+
+### Live phones
+
+1. Twilio account, a voice number, and the ConversationRelay AI addendum accepted in the console.
+2. `.env`: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `PUBLIC_BASE_URL` (https tunnel, no trailing slash), `SKIP_TWILIO_SIGNATURE=false`, `EXPO_TTS_VOICE=en-US-Neural2-F`.
+3. `npm start`. The tunnel must serve HTTPS and secure WebSockets.
+4. On the Twilio number, set the voice webhook to `POST https://YOUR-TUNNEL/earpiece/voice` for a cook line. The guest line stays `POST https://YOUR-TUNNEL/voice`. Use a second Twilio number for the kitchen if you want both at once, both pointing at this same app with those two paths.
+5. A cook dials the kitchen number and says "cold", or you open the earpiece board, type their mobile, pick the station, and press **Call this earpiece**. That outbound call requests `POST /earpiece/voice?station=cold`.
+6. Expo greets that station and then speaks only its queue. The cook says "heard", "need two minutes on table 8", "eighty-six karaage", "refire table 4 crudo", or "behind." An 86 updates the board and the list the voice host can read at `GET /api/earpiece/state`.
 
 ```bash
 npm run sim:kitchen

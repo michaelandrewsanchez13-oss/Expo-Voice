@@ -38,6 +38,15 @@ export type Callout = {
   text: string;
 };
 
+export type PassEvent = {
+  at: number;
+  level: Callout["level"];
+  text: string;
+  stations: StationId[];
+  table?: string;
+  allergy?: string | null;
+};
+
 export type PassSpeaker = {
   enabled: boolean;
   voice: string;
@@ -65,6 +74,10 @@ export class Kitchen {
   readonly onHand: Record<string, number>;
   now = 0;
   draining = false;
+  /** When true, an allergy plate stays queued until ackAllergy. The service sim still auto-acks. */
+  voiceAck = false;
+  onPass?: (event: PassEvent) => void;
+  readonly events: PassEvent[] = [];
   private readonly busy: Record<string, number> = {};
   private readonly queues: Record<string, Plate[]> = {};
   private readonly announced = new Set<string>();
@@ -125,20 +138,22 @@ export class Kitchen {
       if ((this.onHand[spec.id] ?? 0) <= 0) {
         plate.status = "void";
         plate.voidReason = "86";
-        this.say(input.at, "86", `86 ${spec.name}. Table ${input.tableLabel}, tell the server.`);
+        const line = `86 ${plateSpoken(spec)}. Table ${input.tableLabel}, tell the server.`;
+        this.say(input.at, "86", line);
+        this.emit({ at: input.at, level: "86", text: line, stations: this.allStations(), table: input.tableLabel });
       } else {
         this.onHand[spec.id] -= 1;
         this.queues[spec.station].push(plate);
         if (plate.allergy) {
-          this.say(
-            input.at,
-            "allergy",
-            `ALLERGY table ${input.tableLabel}, ${plate.allergy}, ${spec.name}. ${this.stationName(spec.station)}, answer back.`,
-          );
+          const line = `ALLERGY table ${input.tableLabel}, ${plate.allergy}, ${plate.spoken}. ${this.stationName(spec.station)}, answer back.`;
+          this.say(input.at, "allergy", line);
+          this.emit({ at: input.at, level: "allergy", text: line, stations: [spec.station], table: input.tableLabel, allergy: plate.allergy });
         }
         if ((plate.vip || plate.birthday) && !this.announced.has(input.tableId)) {
           this.announced.add(input.tableId);
-          this.say(input.at, "vip", `${plate.birthday ? "Birthday" : "VIP"} table ${input.tableLabel}.`);
+          const line = `${plate.birthday ? "Birthday" : "VIP"} table ${input.tableLabel}.`;
+          this.say(input.at, "vip", line);
+          this.emit({ at: input.at, level: "vip", text: line, stations: this.allStations(), table: input.tableLabel });
         }
       }
       this.plates.push(plate);
@@ -156,7 +171,9 @@ export class Kitchen {
       plate.voidReason = "86";
     }
     this.queues[spec.station] = queue.filter((plate) => plate.status === "queued");
-    this.say(at, "86", `86 ${spec.name}. Do not fire another.`);
+    const line = `86 ${plateSpoken(spec)}. Do not fire another.`;
+    this.say(at, "86", line);
+    this.emit({ at, level: "86", text: line, stations: this.allStations() });
   }
 
   refire(plateId: string, at = this.now): boolean {
@@ -170,9 +187,13 @@ export class Kitchen {
     plate.refires += 1;
     plate.acked = plate.allergy ? false : true;
     this.queues[plate.station].push(plate);
-    this.say(at, "refire", `Refire table ${plate.tableLabel} ${plate.name}, ${this.stationName(plate.station)}.`);
+    const line = `Refire table ${plate.tableLabel} ${plate.spoken}, ${this.stationName(plate.station)}.`;
+    this.say(at, "refire", line);
+    this.emit({ at, level: "refire", text: line, stations: [plate.station], table: plate.tableLabel, allergy: plate.allergy });
     if (plate.allergy) {
-      this.say(at, "allergy", `ALLERGY refire table ${plate.tableLabel}, ${plate.allergy}, ${plate.name}. Answer back.`);
+      const again = `ALLERGY refire table ${plate.tableLabel}, ${plate.allergy}, ${plate.spoken}. Answer back.`;
+      this.say(at, "allergy", again);
+      this.emit({ at, level: "allergy", text: again, stations: [plate.station], table: plate.tableLabel, allergy: plate.allergy });
     }
     return true;
   }
@@ -213,6 +234,31 @@ export class Kitchen {
     };
   }
 
+  ackAllergy(station: StationId, tableLabel?: string): number {
+    let count = 0;
+    for (const plate of this.plates) {
+      if (!plate.allergy || plate.acked || plate.station !== station) continue;
+      if (tableLabel && plate.tableLabel.toLowerCase() !== tableLabel.toLowerCase()) continue;
+      if (plate.status === "void" || plate.status === "served") continue;
+      plate.acked = true;
+      count += 1;
+    }
+    return count;
+  }
+
+  extend(station: StationId, seconds: number, tableLabel?: string): number {
+    let count = 0;
+    for (const plate of this.plates) {
+      if (plate.station !== station) continue;
+      if (tableLabel && plate.tableLabel.toLowerCase() !== tableLabel.toLowerCase()) continue;
+      if (plate.status !== "queued" && plate.status !== "cooking") continue;
+      plate.expectedCook += seconds;
+      if (plate.status === "cooking") plate.cookSeconds += seconds;
+      count += 1;
+    }
+    return count;
+  }
+
   ahead(station: StationId, orderAt: number, id: string): number {
     return this.queues[station].filter((plate) => plate.orderAt < orderAt && plate.id !== id).length;
   }
@@ -244,6 +290,7 @@ export class Kitchen {
   }
 
   private applyAcks(): void {
+    if (this.voiceAck) return;
     for (const plate of this.plates) {
       if (plate.allergy && !plate.acked && this.now >= plate.orderAt + this.menu.service.allergyAckSeconds) plate.acked = true;
     }
@@ -296,6 +343,22 @@ export class Kitchen {
       const allergy = plates.find((plate) => plate.allergy)?.allergy;
       const head = allergy ? `ALLERGY ${allergy}. ` : "";
       this.say(this.now, "fire", `${head}${fireLine(plates, (id) => this.stationName(id))}`);
+      const byStation = new Map<StationId, Plate[]>();
+      for (const plate of plates) {
+        const list = byStation.get(plate.station) ?? [];
+        list.push(plate);
+        byStation.set(plate.station, list);
+      }
+      for (const [station, group] of byStation) {
+        this.emit({
+          at: this.now,
+          level: "fire",
+          text: `Fire table ${group[0].tableLabel}: ${countNames(group)}.`,
+          stations: [station],
+          table: group[0].tableLabel,
+          allergy: group.find((plate) => plate.allergy)?.allergy ?? null,
+        });
+      }
     }
   }
 
@@ -308,6 +371,21 @@ export class Kitchen {
     }
     for (const plates of groups.values()) {
       this.say(this.now, "pickup", `Pickup table ${plates[0].tableLabel}: ${plates.map((plate) => plateLabel(plate)).join(", ")}.`);
+      const byStation = new Map<StationId, Plate[]>();
+      for (const plate of plates) {
+        const list = byStation.get(plate.station) ?? [];
+        list.push(plate);
+        byStation.set(plate.station, list);
+      }
+      for (const [station, group] of byStation) {
+        this.emit({
+          at: this.now,
+          level: "pickup",
+          text: `Pickup table ${group[0].tableLabel}: ${group.map((plate) => plateLabel(plate)).join(", ")}.`,
+          stations: [station],
+          table: group[0].tableLabel,
+        });
+      }
     }
   }
 
@@ -318,8 +396,19 @@ export class Kitchen {
       if (elapsed < 11 * 60) continue;
       const left = Math.max(0, Math.round((this.menu.service.goalSeconds - elapsed) / 60));
       plate.warned = true;
-      this.say(this.now, "risk", `Table ${plate.tableLabel} ${plate.spoken} at ${Math.round(elapsed / 60)} minutes, ${left} left.`);
+      const line = `Table ${plate.tableLabel} ${plate.spoken} at ${Math.round(elapsed / 60)} minutes, ${left} left.`;
+      this.say(this.now, "risk", line);
+      this.emit({ at: this.now, level: "risk", text: line, stations: [plate.station], table: plate.tableLabel, allergy: plate.allergy });
     }
+  }
+
+  private emit(event: PassEvent): void {
+    this.events.push(event);
+    this.onPass?.(event);
+  }
+
+  private allStations(): StationId[] {
+    return this.menu.stations.map((station) => station.id);
   }
 
   private say(at: number, level: Callout["level"], text: string): void {
@@ -446,6 +535,10 @@ function countNames(plates: Plate[]): string {
   const counts = new Map<string, number>();
   for (const plate of plates) counts.set(plateLabel(plate), (counts.get(plateLabel(plate)) ?? 0) + 1);
   return [...counts.entries()].map(([name, count]) => `${countWord(count)} ${name}`).join(", ");
+}
+
+function plateSpoken(spec: { call?: string; name: string }): string {
+  return spec.call ?? spec.name;
 }
 
 function plateLabel(plate: Plate): string {

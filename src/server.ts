@@ -9,6 +9,11 @@ import { runScenario } from "./simulator/run.js";
 import type { SmsSender } from "./sms.js";
 import type { Store } from "./store.js";
 import { requestBase, validWebhook } from "./voice/signature.js";
+import { dialEarpiece } from "./earpiece/dial.js";
+import { EarpieceHub, playPeak } from "./earpiece/hub.js";
+import { isEarRole, type EarRole } from "./earpiece/roles.js";
+import { buildEarpieceTwiml, stationQuery } from "./earpiece/twiml.js";
+import { renderEarpiece } from "./earpiece/view.js";
 import { Kitchen } from "./kitchen/engine.js";
 import { loadCharcoalMenu } from "./kitchen/menu.js";
 import { planNight, runNight } from "./kitchen/simulate.js";
@@ -28,7 +33,10 @@ export type AppDeps = {
 
 export function createApp(deps: AppDeps): express.Express {
   const pass = { kitchen: deps.kitchen ?? new Kitchen(loadCharcoalMenu(), "expo") };
+  pass.kitchen.voiceAck = true;
+  const earpiece = new EarpieceHub(pass.kitchen, process.env.EXPO_TTS_VOICE?.trim() || "en-US-Neural2-F");
   const app = express();
+  app.set("earpiece", earpiece);
   app.set("trust proxy", true);
   app.use(express.urlencoded({ extended: false }));
   app.use(express.json());
@@ -131,6 +139,115 @@ export function createApp(deps: AppDeps): express.Express {
     }
     pass.kitchen.advanceTo(pass.kitchen.now + 60);
     res.redirect(303, "/kitchen");
+  });
+
+  app.post("/earpiece/voice", (req, res) => {
+    const base = requestBase(req, deps.env);
+    if (!validWebhook(req, deps.env, `${base}/earpiece/voice`)) {
+      res.status(403).type("text/plain").send("Invalid Twilio signature");
+      return;
+    }
+    const station = stationQuery(req.query.station);
+    res.type("text/xml").send(
+      buildEarpieceTwiml({
+        wsUrl: `${base.replace(/^http/, "ws")}/earpiece/relay`,
+        actionUrl: `${base}/earpiece/voice-done`,
+        station,
+        voice: earpiece.voiceName,
+      }),
+    );
+  });
+
+  app.post("/earpiece/voice-done", (_req, res) => {
+    res.type("text/xml").send(`<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>`);
+  });
+
+  app.get(["/earpiece", "/earpiece/:role"], (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).send(renderLocked());
+      return;
+    }
+    const role = typeof req.params.role === "string" && isEarRole(req.params.role) ? req.params.role : "all";
+    res.type("html").send(renderEarpiece(earpiece, role));
+  });
+
+  app.get("/api/earpiece/state", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).json({ error: "locked" });
+      return;
+    }
+    const snap = earpiece.snapshot();
+    const logs = Object.fromEntries(Object.entries(snap.logs).map(([role, lines]) => [role, lines.slice(-30)]));
+    res.json({ ...snap, logs, twilio: Boolean(deps.env.twilioAccountSid && deps.env.twilioAuthToken && deps.env.twilioPhoneNumber) });
+  });
+
+  app.post("/api/earpiece/hear", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).json({ error: "locked" });
+      return;
+    }
+    const role = typeof req.body.role === "string" && isEarRole(req.body.role) ? req.body.role : null;
+    const text = typeof req.body.text === "string" ? req.body.text : "";
+    if (!role || !text.trim()) {
+      res.status(400).json({ error: "Say which station and what they said." });
+      return;
+    }
+    const result = earpiece.hear(role, text, pass.kitchen.now);
+    if (result.command.type === "ack") pass.kitchen.advanceTo(pass.kitchen.now + 30);
+    res.json({ reply: result.reply, command: result.command.type });
+  });
+
+  app.post("/api/earpiece/chef", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).json({ error: "locked" });
+      return;
+    }
+    const text = typeof req.body.text === "string" ? req.body.text.trim() : "";
+    const picked = Array.isArray(req.body.to) ? req.body.to.filter((role: unknown): role is EarRole => typeof role === "string" && isEarRole(role)) : [];
+    if (!text) {
+      res.status(400).json({ error: "Type the note first." });
+      return;
+    }
+    earpiece.chef("exec", picked.length ? picked : "all", text, pass.kitchen.now);
+    res.json({ ok: true });
+  });
+
+  app.post("/api/earpiece/lineup", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).send(renderLocked());
+      return;
+    }
+    earpiece.lineup(pass.kitchen.now);
+    res.redirect(303, "/earpiece");
+  });
+
+  app.post("/api/earpiece/peak", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).send(renderLocked());
+      return;
+    }
+    playPeak(earpiece);
+    res.redirect(303, "/earpiece");
+  });
+
+  app.post("/api/earpiece/call", async (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).json({ error: "locked" });
+      return;
+    }
+    const station = stationQuery(req.body.station);
+    const to = typeof req.body.to === "string" ? req.body.to.trim() : "";
+    if (!station || !to) {
+      res.status(400).json({ error: "Need a station and a phone number." });
+      return;
+    }
+    try {
+      const base = requestBase(req, deps.env);
+      const sid = await dialEarpiece(deps.env, to, station, `${base}/earpiece/voice`);
+      res.json({ message: `Calling ${to} as ${station}. ${sid}` });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : "Call failed." });
+    }
   });
 
   app.get(["/", "/owner"], (req, res) => {

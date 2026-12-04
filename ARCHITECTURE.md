@@ -51,6 +51,26 @@ When the restaurant file has `ordering.enabled`, the host can take a takeout or 
 
 `npm run bench` generates 1,000 orders from seed `20261204` and 1,000 from held-out seed `20270125`, runs each through that call, and writes `bench/results/summary.md`. Exact match means the ticket's item, quantity, modifiers, size, and total agree with the structured order. The current built-in host score is 100% on both seeds. That is text in, ticket out, on the generator's phrasing list. It is not an audio test.
 
+## Earpieces
+
+Each cook's phone is its own ConversationRelay session on `POST /earpiece/voice` and `WebSocket /earpiece/relay`. The hub keeps a log per station and a queue per ear. Fires, pickups, and timers go to that station and the pass. An 86, a VIP, and a big party go to every ear. An allergy goes to the stations on that plate, plus pass, sous, and exec, and the plate stays queued until "heard." Unacked allergies repeat at 20 seconds and escalate to the sous at 40. The chef's typed or spoken note is targeted. Routine lines in the same moment are batched. Expo does not send the next line while that cook is mid-reply. Urgent lines jump the queue.
+
+One session per person is the targeting mechanism. A conference announcement cannot carry the cook's answer. A raw media stream would mean a separate speech stack. ConversationRelay already returns a finished `prompt` and plays `text` tokens, so the expediter stays the thing that decides the words.
+
+The browser board at `/earpiece` is the same hub with speech synthesis and a text box. Outbound `calls.create` is used only when Twilio credentials are set. The voice is Google `en-US-Neural2-F` unless `EXPO_TTS_VOICE` overrides it. One earbud: the other ear stays open.
+
+```mermaid
+flowchart LR
+  Guest[Guest phone] --> Front[ConversationRelay guest line]
+  Front --> Elena[Elena]
+  Konro[Konro earbud] --> Ears[One ConversationRelay per station]
+  Cold[Cold earbud] --> Ears
+  Ears --> Hub[Expo earpiece hub]
+  Elena --> Desk[Owner desk]
+  Chef[Chef push to talk] --> Hub
+  Hub --> Ears
+```
+
 ## Onboarding
 
 A new restaurant is a YAML file: identity, spoken address, hours, menu with allergen lists, service-area cities, seats per seating, and the score thresholds. The voice webhook does not change.

@@ -1,96 +1,75 @@
 # Demo video script — under 3 minutes
 
-Record a real call to the Twilio number. Judges are asked not to watch past 3 minutes, and the live call has to be on screen in the first 10 to 15 seconds. Cut tunnel setup, install, and any pause while a page loads. Say who it is for in one line, then get out of the way.
+Record a real guest call, then the earpiece board. Judges are asked not to watch past 3 minutes, and the live call has to be on screen in the first 10 to 15 seconds. Cut tunnel setup, install, and any pause while a page loads.
 
-Have two phones, or one phone and a screen recording of the desk. The desk is already open at `/` before you hit record. The sample lead can be there, or you can let the live catering call create it.
+The story is one sentence: Expo is the voice of the restaurant, front of house and back of house. Guest calls Elena, books a table, the table orders, Expo speaks into each cook's ear, the cook says heard, the chef pushes a note to cold.
 
-## 0:00–0:15 — live call, no preamble
+Have a phone for the guest call and the earpiece board already open at `/earpiece`. The burger stand is an appendix. Leave it out of this cut.
 
-The restaurant phone rings. Answer is immediate.
+## 0:00–0:20 — Elena, live
+
+The restaurant phone rings.
 
 **Elena:** Mesa Verde, this is Elena. I can help with hours, the menu, a table, or a private event.
 
-**Caller:** What time are you open on Friday?
+**Caller:** Table for 4 next Friday at 7.
 
-**Elena:** Friday we're open for dinner from 5 PM to 10:30 PM.
-
-That exchange must finish inside the first 15 seconds. Do not introduce yourself first.
-
-## 0:15–0:40 — menu, no allergen promise
-
-**Caller:** Does the wood-grilled branzino have shellfish? I'm allergic. How much is it?
-
-**Elena** names 42 dollars, says the menu lists fish, says shellfish is not listed, and says she can't guarantee it. She offers to flag the chef. If she says the dish is "safe," stop and do another take.
-
-## 0:40–1:15 — reservation, read back, then book
-
-**Caller:** I'd like a table for 4 next Friday at 7.
-
-**Elena** asks for a name, then a number. Give a real mobile you can see.
-
-**Elena** reads the party, the day, 7 PM, the name, and the number, and asks "Should I book it?"
+**Elena** asks for a name and a number, reads it back, and asks "Should I book it?"
 
 **Caller:** Yes.
 
-**Elena** gives a confirmation code and says the table is held for 15 minutes.
+She gives the confirmation. That exchange has to feel finished before you leave the phone.
 
-## 1:15–2:10 — catering lead, nothing sent
+## 0:20–0:40 — the lead, still unsent
 
-Stay on the call or start a second one. A second call is easier to follow.
+Stay on the call or start a second one.
 
-**Caller:** I want to talk about catering a rehearsal dinner.
+**Caller:** I want to talk about catering a rehearsal dinner. Saturday, 24 guests, a house in Palm Desert, 85 dollars a person.
 
-Answer her questions with: a Saturday about two months out, 24 guests, a house in Palm Desert, 85 dollars a person, two guests gluten-free, ready to book, your name, and your mobile.
+**Elena** says nothing goes out until the owner approves the text. Cut to the desk long enough to show the card still waiting. Do not press Approve unless the text will arrive on camera before the next scene. If you do press it, the text has to be the draft, and it has to arrive after the click.
 
-**Elena** reads it back and says nothing goes out until the owner approves the text.
+## 0:40–1:30 — the table orders, two ears
 
-**Caller:** Yes, have the owner text me after they approve it.
+Open `/earpiece`. Press **Play the peak**.
 
-**Elena** says she put it at the top of the owner's list, and that you will not get a message until they do.
+Konro's column: "Fire table 12: two wagyu." and "Fire table 12: one tsukune."
 
-## 2:10–2:40 — owner approves, the text arrives
+Cold's column: "ALLERGY table 12, sesame, cucumber. Cold, answer back."
 
-Cut to the desk. The card is hot. Show the quote outline with **PENDING OWNER APPROVAL** and the exact text under "Text that will be sent."
+Say, while it's on screen: fry does not hear the allergy. The cucumber does not fire.
 
-Press **Approve and send text**.
+On cold, say or type `heard`. The plate releases.
 
-Cut to the caller's phone. The SMS is that draft, from the restaurant number. Do not show a text that arrived before the click.
+## 1:30–2:10 — the chef, one station
 
-## 2:40–3:00 — one sentence on Twilio, then stop
+Check only Cold. Push to talk, or type: "Slow down table 12, they're still on drinks."
 
-On camera, over the architecture diagram if you want it:
+Show fry's column. It does not get the note. Cold does.
 
-"Twilio ConversationRelay hears the caller and speaks Elena. Expo Voice checks the book and writes the lead. Twilio texts the guest only after the owner approves."
+If you have a second phone on the Twilio kitchen number, let that be the cold earbud and say "heard" out loud. Otherwise the browser voice is the stand-in. Say that it is the same hub either way.
 
-End on the testing number in large type.
+## 2:10–2:40 — one safety line and the numbers
 
-## Second scene — counter orders (swap in, or cut to 45 seconds)
+"One earbud. The other ear stays open for the person beside you."
 
-Keep the reservation and catering story as the main video. This scene shows the other mode. Use `restaurants/burger-stand.yaml`.
+Then, one breath: thirty simulated nights, every plate accounted for, allergy answers in a median of 13 seconds, three escalations to the sous, and no station over eight messages in a minute during the rush. It is a simulation.
 
-**Caller:** Can I get a double-patty cheeseburger, house style, and a cheeseburger, and a chocolate shake, for takeout?
+## 2:40–3:00 — the picture, then stop
 
-**Rio:** Anything else?
+Hold the architecture diagram: guest line to Elena, one ConversationRelay session per earpiece, chef push-to-talk into the same hub.
 
-**Caller:** No onions on the second one. Actually, make that two.
+"Twilio hears the guest and the cooks. Expo decides who is allowed to hear the next sentence."
 
-**Rio** reads two shakes, the second burger with no onions, the house-style double, and the total, then asks to place it.
+End. Do not roll the burger stand.
 
-**Caller:** Yes.
+## Appendix — counter orders, not the video
 
-Cut to the desk. The kitchen ticket is there, with the total, and nothing was texted to the guest. If you have ten seconds left, flash the benchmark line: 1,000 train orders and 1,000 held-out orders, 100% exact ticket match, text only, not live audio.
-
-## Third scene — Expo Kitchen (a separate cut)
-
-Charcoal Bar, the owner's Palm Desert konro room. Open the pass at `/kitchen` and load the peak rush.
-
-The log, around 7:00 PM: "Fire table 15: one yakisoba on wok." "Fire table 17: one gyoza no onion on fry." "Table 8 cucumber at 11 minutes, 4 left."
-
-Say, in one breath, that 30 simulated nights and 10 held-out nights kept every plate accounted for, Expo got 99.6% out within 15 minutes, and the constraint is one cold cook, not the grill. Say it is a simulation. Cut.
+`restaurants/burger-stand.yaml`. Rio takes a takeout order, accepts a change, reads the total. The benchmark is 1,000 and 1,000 held-out, 100% exact ticket match, text only. Cut this only if you have a second video.
 
 ## Shot list
 
-- Phone screen or a speakerphone, so the ring and Elena's first sentence are visible and audible.
-- Desk on a laptop, the hot lead filling the frame, then the button press.
-- The SMS arriving after the press.
+- Guest phone, so Elena's first sentence is audible in the first 15 seconds.
+- Earpiece board with konro and cold both in frame.
+- The heard, then the chef note landing on cold only.
+- The diagram for the last ten seconds.
 - No logos montage, no "welcome to our hackathon project."

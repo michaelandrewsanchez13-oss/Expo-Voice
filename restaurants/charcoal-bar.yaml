@@ -29,18 +29,18 @@ stations:
   - { id: pastry, name: Pastry, capacity: 1, unit: hands }
   - { id: bar, name: Bar, capacity: 3, unit: pours }
 items:
-  - { id: wagyu, name: Wagyu, price: 16, station: konro, course: skewer, cookSeconds: 360, plateSeconds: 25, onHand: 22, note: "salt, wasabi" }
-  - { id: chicken-thigh, name: Chicken thigh, price: 8, station: konro, course: skewer, cookSeconds: 420, plateSeconds: 20, onHand: 48, note: "house tare" }
-  - { id: tsukune, name: Tsukune, price: 9, station: konro, course: skewer, cookSeconds: 390, plateSeconds: 25, onHand: 40, note: "chicken meatball, egg yolk" }
+  - { id: wagyu, name: Wagyu, call: wagyu, price: 16, station: konro, course: skewer, cookSeconds: 360, plateSeconds: 25, onHand: 22, note: "salt, wasabi" }
+  - { id: chicken-thigh, name: Chicken thigh, call: chicken, price: 8, station: konro, course: skewer, cookSeconds: 420, plateSeconds: 20, onHand: 48, note: "house tare" }
+  - { id: tsukune, name: Tsukune, call: tsukune, price: 9, station: konro, course: skewer, cookSeconds: 390, plateSeconds: 25, onHand: 40, note: "chicken meatball, egg yolk" }
   - { id: pork-belly, name: Pork belly, call: "pork belly", price: 9, station: konro, course: skewer, cookSeconds: 450, plateSeconds: 20, onHand: 36, note: "yuzu kosho" }
   - { id: date-bacon, name: Date and bacon, call: date, price: 8, station: konro, course: skewer, cookSeconds: 300, plateSeconds: 20, onHand: 36, note: "Coachella Valley Medjool, miso glaze" }
   - { id: king-oyster, name: King oyster mushroom, call: "king oyster", price: 7, station: konro, course: skewer, cookSeconds: 360, plateSeconds: 20, onHand: 36, note: "garlic butter" }
-  - { id: shishito, name: Shishito, price: 7, station: konro, course: skewer, cookSeconds: 240, plateSeconds: 15, onHand: 48, note: "sea salt, lemon" }
+  - { id: shishito, name: Shishito, call: shishito, price: 7, station: konro, course: skewer, cookSeconds: 240, plateSeconds: 15, onHand: 48, note: "sea salt, lemon" }
   - { id: gyoza, name: Pork and chive gyoza, call: gyoza, price: 12, station: fry, course: small, cookSeconds: 240, plateSeconds: 20, onHand: 40, allergens: [gluten], note: "chili crisp" }
   - { id: karaage, name: Karaage, call: karaage, price: 13, station: fry, course: small, cookSeconds: 300, plateSeconds: 25, onHand: 36, allergens: [gluten], note: "crispy chicken, lemon, Japanese mayo" }
   - { id: cucumber, name: Smashed cucumber, call: cucumber, price: 8, station: cold, course: small, cookSeconds: 90, plateSeconds: 20, onHand: 40, allergens: [sesame], note: "sesame, chili" }
   - { id: miso-eggplant, name: Miso eggplant, call: eggplant, price: 11, station: konro, course: small, cookSeconds: 420, plateSeconds: 25, onHand: 30, allergens: [sesame], note: "charred, sesame" }
-  - { id: edamame, name: Edamame, price: 6, station: cold, course: small, cookSeconds: 80, plateSeconds: 15, onHand: 50, note: "chili salt" }
+  - { id: edamame, name: Edamame, call: edamame, price: 6, station: cold, course: small, cookSeconds: 80, plateSeconds: 15, onHand: 50, note: "chili salt" }
   - { id: tuna-crudo, name: Tuna crudo, call: crudo, price: 17, station: cold, course: small, cookSeconds: 180, plateSeconds: 40, onHand: 16, allergens: [fish], note: "citrus ponzu, avocado" }
   - { id: shio-ramen, name: Hand-pulled shio ramen, call: ramen, price: 19, station: wok, course: noodle, cookSeconds: 420, plateSeconds: 30, onHand: 40, allergens: [gluten], note: "chicken broth, charred scallion" }
   - { id: yakisoba, name: Yakisoba, call: yakisoba, price: 17, station: wok, course: noodle, cookSeconds: 300, plateSeconds: 25, onHand: 36, allergens: [gluten], note: "wok-fired, pork, cabbage" }

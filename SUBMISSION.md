@@ -6,15 +6,19 @@ License: MIT (`LICENSE` at the repository root).
 
 ## What it does
 
-Expo Voice answers a restaurant's phone. A guest can ask about hours, the address, parking, the menu, and prices. They can book a table: the host checks a seating cap, reads the party size, date, time, name, and phone back, and books only after a yes. A catering or large-party call becomes an Expo lead. The host collects the date, guest count, location, occasion, budget per person, dietary needs, and a callback number, scores the lead hot, warm, or cold, and writes a quote outline plus a follow-up text. The status is pending owner approval. The caller hears that nothing will be texted until the owner approves it.
+Expo is the voice of the restaurant, front of house and back of house.
+
+A guest calls Elena. She can answer hours and the menu, book a table after a read-back and a yes, or take a catering lead. The lead is scored, a follow-up text is drafted, and nothing is texted until the owner presses Approve. When the table orders, Expo Kitchen routes each plate to konro, fry, wok, cold, pastry, or bar and speaks the fire into that cook's earpiece. The cook says "heard." An allergy plate does not fire until that word. The chef can push a note to one station, and the others do not hear it.
 
 The owner desk lists that draft. Approve and send text delivers that exact message over Twilio SMS. Decline sends nothing. Approving twice does not send a second text. Every call keeps a transcript and a one-line outcome.
 
 Allergy answers stay careful. The host says what the menu lists, says it cannot guarantee an allergen-free kitchen, and flags the request for the chef.
 
-Expo Kitchen is the third piece, for the owner's own room, Charcoal Bar in Palm Desert. It takes the expediter's job: route every plate to konro, fry, wok, cold, pastry, or bar; call the fires; keep a wave together; warn when a plate is about to miss a 15-minute promise; and refuse to lose, duplicate, or misroute a ticket. A 30-night simulation and a held-out set compare that scheduling with first-in-first-out. Accuracy is 100% on both. Expo lands 99.6% of train-night plates inside 15 minutes. The single cold cook, not the konro, is what limits the room. The write-up is explicit that these are simulated nights, not a live service.
+The earpiece is one Twilio ConversationRelay session per cook, not a shared conference. That is what lets Expo speak to cold without fry hearing it, and what brings the cook's "heard" back as text with low latency. A conference announcement is one-way. Raw media streams would mean running our own speech stack. The default voice is female, Google `en-US-Neural2-F`. One earbud is the recommendation: the other ear stays open for the line.
 
-A second mode, turned on in the restaurant file, takes counter orders. Desert Double Burgers is a fictional walk-up stand. The host builds items, sizes, and modifiers, accepts a change mid-order, offers fries once, reads the total, and only then prints a kitchen ticket. An optional webhook or SMS can notify the kitchen. A seeded benchmark runs 1,000 orders and a separate held-out 1,000 through that same conversation and scores the ticket exactly. On the built-in host both sets are 100% exact. That number is text-level accuracy on the generator's phrasings, not a claim about real phone audio.
+Charcoal Bar, the owner's Palm Desert konro room, is the kitchen in the repo. A 30-night simulation and a held-out set compare Expo scheduling with first-in-first-out. Ticket accuracy is 100% on both. Expo lands 99.6% of train-night plates inside 15 minutes. The single cold cook, not the konro, is what limits the room. A second simulation adds the earpieces: across 30 nights, 27 allergy answers, median 13 seconds, 95th percentile 55 seconds, 3 escalations to the sous. During 7–8 PM the busiest ear is the pass, at 4 messages in one minute. The cap is 8. No station went over it. These are simulated nights, not a live service.
+
+An appendix mode takes counter orders for a fictional burger stand. It is not the video. A seeded benchmark runs 1,000 orders and a held-out 1,000. On the built-in host both sets are 100% exact. That number is text-level accuracy on the generator's phrasings, not a claim about real phone audio.
 
 The sample restaurant is fictional: Mesa Verde, an upscale Californian bistro in Palm Desert. Hours, menu, policies, service area, and scoring live in `restaurants/mesa-verde.yaml`, so another restaurant is a config edit.
 
@@ -24,7 +28,7 @@ Independent restaurants, and the private-chef and catering operators RevenueLabs
 
 ## How it uses Twilio
 
-Twilio ConversationRelay places the call, turns speech into text, and speaks the replies with barge-in. The app's WebSocket answers `setup` and finished `prompt` turns, streams `text` tokens with `interruptible` set, and sends `end` with `handoffData` when the caller should reach a person or the call is over. The Connect `action` URL returns `<Dial>` to the host-stand number, or hangs up.
+Twilio ConversationRelay places the guest call, turns speech into text, and speaks Elena with barge-in. The same product, on a second webhook, places one session per cook earpiece. The app's WebSocket answers `setup` and finished `prompt` turns, streams `text` tokens only to that station's socket, and sends `end` with `handoffData` when a guest should reach a person. The Connect `action` URL returns `<Dial>` to the host-stand number, or hangs up. Outbound calls to a cook's phone use the same earpiece TwiML with a station parameter.
 
 Twilio Programmable SMS sends the follow-up, and only from the owner desk after approval. The phone conversation has no SMS client, so a model or a tool cannot text the guest on its own.
 

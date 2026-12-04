@@ -1,0 +1,486 @@
+{
+  "train": [
+    {
+      "seed": 20261204,
+      "ack": {
+        "count": 1,
+        "median": 14,
+        "p95": 14
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "konro",
+      "overCap": []
+    },
+    {
+      "seed": 20262201,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 4,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20263198,
+      "ack": {
+        "count": 2,
+        "median": 4,
+        "p95": 6
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "konro",
+      "overCap": []
+    },
+    {
+      "seed": 20264195,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20265192,
+      "ack": {
+        "count": 2,
+        "median": 10,
+        "p95": 10
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "konro",
+      "overCap": []
+    },
+    {
+      "seed": 20266189,
+      "ack": {
+        "count": 2,
+        "median": 10,
+        "p95": 11
+      },
+      "escalations": 0,
+      "maxPerMinute": 4,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20267186,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20268183,
+      "ack": {
+        "count": 1,
+        "median": 24,
+        "p95": 24
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20269180,
+      "ack": {
+        "count": 2,
+        "median": 10,
+        "p95": 13
+      },
+      "escalations": 0,
+      "maxPerMinute": 4,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20270177,
+      "ack": {
+        "count": 2,
+        "median": 8,
+        "p95": 24
+      },
+      "escalations": 0,
+      "maxPerMinute": 4,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20271174,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 2,
+      "hotStation": "cold",
+      "overCap": []
+    },
+    {
+      "seed": 20272171,
+      "ack": {
+        "count": 1,
+        "median": 6,
+        "p95": 6
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20273168,
+      "ack": {
+        "count": 1,
+        "median": 24,
+        "p95": 24
+      },
+      "escalations": 0,
+      "maxPerMinute": 4,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20274165,
+      "ack": {
+        "count": 1,
+        "median": 13,
+        "p95": 13
+      },
+      "escalations": 0,
+      "maxPerMinute": 4,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20275162,
+      "ack": {
+        "count": 2,
+        "median": 24,
+        "p95": 24
+      },
+      "escalations": 0,
+      "maxPerMinute": 4,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20276159,
+      "ack": {
+        "count": 1,
+        "median": 13,
+        "p95": 13
+      },
+      "escalations": 0,
+      "maxPerMinute": 1,
+      "hotStation": "konro",
+      "overCap": []
+    },
+    {
+      "seed": 20277156,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 4,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20278153,
+      "ack": {
+        "count": 3,
+        "median": 12,
+        "p95": 24
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20279150,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20280147,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "konro",
+      "overCap": []
+    },
+    {
+      "seed": 20281144,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20282141,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 4,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20283138,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20284135,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "konro",
+      "overCap": []
+    },
+    {
+      "seed": 20285132,
+      "ack": {
+        "count": 2,
+        "median": 14,
+        "p95": 55
+      },
+      "escalations": 1,
+      "maxPerMinute": 2,
+      "hotStation": "konro",
+      "overCap": []
+    },
+    {
+      "seed": 20286129,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 2,
+      "hotStation": "konro",
+      "overCap": []
+    },
+    {
+      "seed": 20287126,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 2,
+      "hotStation": "konro",
+      "overCap": []
+    },
+    {
+      "seed": 20288123,
+      "ack": {
+        "count": 3,
+        "median": 55,
+        "p95": 55
+      },
+      "escalations": 2,
+      "maxPerMinute": 3,
+      "hotStation": "konro",
+      "overCap": []
+    },
+    {
+      "seed": 20289120,
+      "ack": {
+        "count": 1,
+        "median": 13,
+        "p95": 13
+      },
+      "escalations": 0,
+      "maxPerMinute": 4,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20290117,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 2,
+      "hotStation": "konro",
+      "overCap": []
+    }
+  ],
+  "heldOut": [
+    {
+      "seed": 20270125,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "konro",
+      "overCap": []
+    },
+    {
+      "seed": 20271122,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20272119,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "konro",
+      "overCap": []
+    },
+    {
+      "seed": 20273116,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "konro",
+      "overCap": []
+    },
+    {
+      "seed": 20274113,
+      "ack": {
+        "count": 3,
+        "median": 12,
+        "p95": 12
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "cold",
+      "overCap": []
+    },
+    {
+      "seed": 20275110,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 4,
+      "hotStation": "pass",
+      "overCap": []
+    },
+    {
+      "seed": 20276107,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "cold",
+      "overCap": []
+    },
+    {
+      "seed": 20277104,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "konro",
+      "overCap": []
+    },
+    {
+      "seed": 20278101,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "bar",
+      "overCap": []
+    },
+    {
+      "seed": 20279098,
+      "ack": {
+        "count": 0,
+        "median": 0,
+        "p95": 0
+      },
+      "escalations": 0,
+      "maxPerMinute": 3,
+      "hotStation": "konro",
+      "overCap": []
+    }
+  ]
+}
