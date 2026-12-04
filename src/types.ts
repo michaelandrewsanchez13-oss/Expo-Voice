@@ -5,7 +5,39 @@ export type Outcome =
   | "message"
   | "transfer"
   | "reservation"
+  | "order"
   | "catering_lead";
+
+export type TicketModifier = {
+  id: string;
+  name: string;
+  count: number;
+};
+
+export type TicketLine = {
+  itemId: string;
+  name: string;
+  quantity: number;
+  size: string | null;
+  modifiers: TicketModifier[];
+  unitCents: number;
+  lineCents: number;
+};
+
+export type KitchenTicket = {
+  id: string;
+  code: string;
+  restaurantId: string;
+  callSid: string;
+  service: "takeout" | "drive-thru";
+  lines: TicketLine[];
+  subtotalCents: number;
+  taxCents: number;
+  totalCents: number;
+  createdAt: string;
+  smsSid: string | null;
+  webhook: "skipped" | "sent" | "failed";
+};
 
 export type TranscriptTurn = {
   role: "user" | "assistant";
@@ -82,6 +114,7 @@ export type CallLog = {
   reservationId: string | null;
   leadId: string | null;
   messageId: string | null;
+  orderId: string | null;
   allergyNotes: string[];
   source: "phone" | "simulator";
 };
@@ -96,6 +129,7 @@ export type StoreData = {
   reservations: Reservation[];
   leads: Lead[];
   messages: GuestMessage[];
+  orders: KitchenTicket[];
   calls: CallLog[];
 };
 
@@ -103,5 +137,6 @@ export const EMPTY_STORE: StoreData = {
   reservations: [],
   leads: [],
   messages: [],
+  orders: [],
   calls: [],
 };

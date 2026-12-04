@@ -1,12 +1,13 @@
 import { formatSpokenDate, formatSpokenTime } from "./datetime.js";
 import { speakPhone } from "./phones.js";
 import type { Restaurant } from "./restaurant.js";
-import type { CallLog, Lead, Reservation } from "./types.js";
+import type { CallLog, KitchenTicket, Lead, Reservation } from "./types.js";
 
 export type DeskData = {
   restaurant: Restaurant;
   leads: Lead[];
   reservations: Reservation[];
+  orders: KitchenTicket[];
   calls: CallLog[];
   messages: number;
   smsConfigured: boolean;
@@ -76,6 +77,7 @@ export function renderDesk(data: DeskData): string {
       <div class="meta">
         <span class="pill">${countLabel(pending.length, "waiting for approval", "waiting for approval")}</span>
         <span class="pill">${countLabel(data.reservations.length, "reservation", "reservations")}</span>
+        <span class="pill">${countLabel(data.orders.length, "order", "orders")}</span>
         <span class="pill">${countLabel(data.calls.length, "call", "calls")}</span>
         <span class="pill">${countLabel(data.messages, "message", "messages")}</span>
         <span class="pill">${escapeHtml(data.providerLabel)}</span>
@@ -105,6 +107,18 @@ export function renderDesk(data: DeskData): string {
               .map((reservation) => reservationCard(reservation, data.restaurant))
               .join("")
           : `<p class="empty">No tables booked through the phone yet.</p>`
+      }
+    </section>
+    <section>
+      <h2>Counter orders</h2>
+      ${
+        data.orders.length
+          ? data.orders
+              .slice()
+              .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+              .map((order) => orderCard(order))
+              .join("")
+          : `<p class="empty">No takeout or drive-thru tickets yet.</p>`
       }
     </section>
     <section>
@@ -154,6 +168,20 @@ function leadCard(lead: Lead, data: DeskData, tokenField: string, actionable: bo
           </div>`
         : ""
     }
+  </article>`;
+}
+
+function orderCard(order: KitchenTicket): string {
+  const lines = order.lines
+    .map((line) => {
+      const size = line.size ? `${line.size} ` : "";
+      const mods = line.modifiers.map((modifier) => (modifier.count > 1 ? `${modifier.count} ${modifier.name}` : modifier.name)).join(", ");
+      return `${line.quantity} ${size}${line.name}${mods ? ` (${mods})` : ""}`;
+    })
+    .join("\n");
+  return `<article class="card">
+    <div class="row"><strong>${escapeHtml(order.code)} · ${escapeHtml(order.service)}</strong><span>$${(order.totalCents / 100).toFixed(2)}</span></div>
+    <pre>${escapeHtml(lines)}</pre>
   </article>`;
 }
 

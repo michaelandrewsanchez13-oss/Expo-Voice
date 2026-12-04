@@ -5,6 +5,7 @@ import { buildSummary } from "../summary.js";
 import type { CallLog, Handoff, Outcome } from "../types.js";
 import { LocalDialogue, type DialogueHost } from "./localDialogue.js";
 import type { ModelState, ToolModel, ToolTrace } from "./llm.js";
+import type { KitchenNotifier } from "../ordering/kitchen.js";
 import { executeTool, type ToolContext } from "./tools.js";
 
 const RANK: Record<Outcome, number> = {
@@ -14,6 +15,7 @@ const RANK: Record<Outcome, number> = {
   message: 2,
   transfer: 3,
   reservation: 4,
+  order: 4,
   catering_lead: 5,
 };
 
@@ -38,6 +40,7 @@ export type SessionOptions = {
   to?: string;
   transferNumber?: string | null;
   source?: "phone" | "simulator";
+  kitchen?: KitchenNotifier | null;
 };
 
 export class CallSession implements DialogueHost {
@@ -49,6 +52,7 @@ export class CallSession implements DialogueHost {
   readonly call: CallLog;
   private readonly store: Store;
   private readonly transferNumber: string | null;
+  private readonly kitchen: KitchenNotifier | null;
   private readonly model: ToolModel | null;
   private readonly modelState: ModelState = { messages: [] };
   private readonly engine: Engine;
@@ -61,6 +65,7 @@ export class CallSession implements DialogueHost {
     this.store = options.store;
     this.now = options.now ?? new Date();
     this.transferNumber = options.transferNumber ?? null;
+    this.kitchen = options.kitchen ?? null;
     this.model = options.model ?? null;
     this.callSid = options.callSid ?? `sim_${randomBytes(3).toString("hex")}`;
     const startedAt = this.now.toISOString();
@@ -78,6 +83,7 @@ export class CallSession implements DialogueHost {
       reservationId: null,
       leadId: null,
       messageId: null,
+      orderId: null,
       allergyNotes: [],
       source: options.source ?? "simulator",
     };
@@ -190,12 +196,16 @@ export class CallSession implements DialogueHost {
       setMessageId: (id: string) => {
         this.call.messageId = id;
       },
+      setOrderId: (id: string) => {
+        this.call.orderId = id;
+      },
       setOutcome: (outcome: Outcome) => {
         if (RANK[outcome] >= RANK[this.call.outcome]) this.call.outcome = outcome;
       },
       setHandoff: (handoff: Handoff | null) => {
         this.pendingHandoff = handoff;
       },
+      kitchen: this.kitchen,
     };
   }
 }

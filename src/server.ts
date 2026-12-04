@@ -145,6 +145,7 @@ function render(req: Request, deps: AppDeps): string {
     restaurant: deps.restaurant,
     leads: snapshot.leads,
     reservations: snapshot.reservations,
+    orders: snapshot.orders,
     calls: snapshot.calls,
     messages: snapshot.messages.length,
     smsConfigured: deps.sms.configured,

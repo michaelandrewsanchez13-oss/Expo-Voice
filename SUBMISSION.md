@@ -12,6 +12,8 @@ The owner desk lists that draft. Approve and send text delivers that exact messa
 
 Allergy answers stay careful. The host says what the menu lists, says it cannot guarantee an allergen-free kitchen, and flags the request for the chef.
 
+A second mode, turned on in the restaurant file, takes counter orders. Desert Double Burgers is a fictional walk-up stand. The host builds items, sizes, and modifiers, accepts a change mid-order, offers fries once, reads the total, and only then prints a kitchen ticket. An optional webhook or SMS can notify the kitchen. A seeded benchmark runs 1,000 orders and a separate held-out 1,000 through that same conversation and scores the ticket exactly. On the built-in host both sets are 100% exact. That number is text-level accuracy on the generator's phrasings, not a claim about real phone audio.
+
 The sample restaurant is fictional: Mesa Verde, an upscale Californian bistro in Palm Desert. Hours, menu, policies, service area, and scoring live in `restaurants/mesa-verde.yaml`, so another restaurant is a config edit.
 
 ## Who it is for

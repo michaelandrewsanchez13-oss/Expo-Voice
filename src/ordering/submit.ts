@@ -1,0 +1,101 @@
+import { randomBytes } from "node:crypto";
+import { z } from "zod";
+import type { Restaurant } from "../restaurant.js";
+import type { Store } from "../store.js";
+import type { KitchenTicket, Outcome } from "../types.js";
+import type { KitchenNotifier } from "./kitchen.js";
+import { catalogFrom, cents, priceOrder, type Line, type ServiceMode } from "./model.js";
+
+type SubmitContext = {
+  restaurant: Restaurant;
+  store: Store;
+  now: Date;
+  callSid: string;
+  setOrderId: (id: string) => void;
+  setOutcome: (outcome: Outcome) => void;
+  kitchen: KitchenNotifier | null;
+};
+
+const lineSchema = z.object({
+  itemId: z.string().min(1),
+  quantity: z.number().int().positive().max(20),
+  size: z.string().nullable().optional(),
+  modifiers: z.array(z.object({ id: z.string(), count: z.number().int().positive().max(10) })).default([]),
+});
+
+const orderSchema = z.object({
+  service: z.enum(["takeout", "drive-thru"]),
+  callerConfirmed: z.boolean(),
+  lines: z.array(lineSchema).min(1),
+});
+
+export async function submitOrder(raw: unknown, ctx: SubmitContext): Promise<Record<string, unknown>> {
+  const catalog = catalogFrom(ctx.restaurant);
+  if (!catalog) return { ok: false, error: "ordering_disabled", message: "This restaurant does not take counter orders on the phone." };
+  const parsed = orderSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: "invalid_arguments", message: parsed.error.issues.map((issue) => issue.message).join(" ") };
+  if (!parsed.data.callerConfirmed) {
+    return { ok: false, error: "caller_has_not_confirmed", message: "Read the order back and wait for a yes before sending it to the kitchen." };
+  }
+  const lines: Line[] = [];
+  for (const line of parsed.data.lines) {
+    if (!catalog.byId.has(line.itemId)) return { ok: false, error: "unknown_item", message: `Unknown item ${line.itemId}` };
+    const modifiers: Record<string, number> = {};
+    for (const modifier of line.modifiers) {
+      if (!catalog.byMod.has(modifier.id)) return { ok: false, error: "unknown_modifier", message: `Unknown modifier ${modifier.id}` };
+      modifiers[modifier.id] = modifier.count;
+    }
+    lines.push({ itemId: line.itemId, quantity: line.quantity, size: line.size ?? null, modifiers });
+  }
+  const priced = priceOrder(lines, catalog, parsed.data.service as ServiceMode);
+  const ticket: KitchenTicket = {
+    id: `ord_${randomBytes(4).toString("hex")}`,
+    code: makeCode(ctx.restaurant.name),
+    restaurantId: ctx.restaurant.id,
+    callSid: ctx.callSid,
+    service: priced.service,
+    lines: priced.lines,
+    subtotalCents: priced.subtotalCents,
+    taxCents: priced.taxCents,
+    totalCents: priced.totalCents,
+    createdAt: ctx.now.toISOString(),
+    smsSid: null,
+    webhook: "skipped",
+  };
+  if (ctx.kitchen) {
+    try {
+      const sent = await ctx.kitchen.notify(ticket);
+      ticket.smsSid = sent.smsSid;
+      ticket.webhook = sent.webhook;
+    } catch {
+      ticket.webhook = "failed";
+    }
+  }
+  ctx.store.addOrder(ticket);
+  ctx.setOrderId(ticket.id);
+  ctx.setOutcome("order");
+  return {
+    ok: true,
+    orderId: ticket.id,
+    code: ticket.code,
+    totalCents: ticket.totalCents,
+    total: (ticket.totalCents / 100).toFixed(2),
+    service: ticket.service,
+    smsSent: Boolean(ticket.smsSid),
+    webhook: ticket.webhook,
+  };
+}
+
+function makeCode(name: string): string {
+  const initials = name
+    .split(/\s+/)
+    .map((part) => part[0] ?? "")
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  return `${initials}-${randomBytes(2).toString("hex").toUpperCase()}`;
+}
+
+export function dollarsToCents(price: number): number {
+  return cents(price);
+}

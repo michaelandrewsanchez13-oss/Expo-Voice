@@ -11,6 +11,8 @@ import { speakDayHours, speakWeekHours } from "./hours.js";
 import { searchMenu } from "./menu.js";
 import { scoreLead } from "./scoring.js";
 import { isWeekdayName, type Weekday } from "../datetime.js";
+import type { KitchenNotifier } from "../ordering/kitchen.js";
+import { submitOrder } from "../ordering/submit.js";
 
 export type ToolContext = {
   restaurant: Restaurant;
@@ -23,8 +25,10 @@ export type ToolContext = {
   setReservationId: (id: string) => void;
   setLeadId: (id: string) => void;
   setMessageId: (id: string) => void;
+  setOrderId: (id: string) => void;
   setOutcome: (outcome: Outcome) => void;
   setHandoff: (handoff: Handoff | null) => void;
+  kitchen: KitchenNotifier | null;
 };
 
 export type ToolSpec = {
@@ -141,6 +145,44 @@ export const toolSpecs: ToolSpec[] = [
     },
   },
   {
+    name: "submit_order",
+    description:
+      "Price and send a takeout or drive-thru order to the kitchen. Set callerConfirmed true only after the caller agrees to the read-back. This does not text the guest.",
+    parameters: {
+      ...objectSchema,
+      properties: {
+        service: { type: "string", enum: ["takeout", "drive-thru"] },
+        callerConfirmed: { type: "boolean" },
+        lines: {
+          type: "array",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              itemId: { type: "string" },
+              quantity: { type: "integer" },
+              size: { type: "string" },
+              modifiers: {
+                type: "array",
+                items: {
+                  type: "object",
+                  additionalProperties: false,
+                  properties: {
+                    id: { type: "string" },
+                    count: { type: "integer" },
+                  },
+                  required: ["id", "count"],
+                },
+              },
+            },
+            required: ["itemId", "quantity", "modifiers"],
+          },
+        },
+      },
+      required: ["service", "callerConfirmed", "lines"],
+    },
+  },
+  {
     name: "take_message",
     description: "Save a message for the host after the caller confirms it.",
     parameters: {
@@ -216,6 +258,8 @@ export async function executeTool(name: string, raw: unknown, ctx: ToolContext):
       return transfer(raw, ctx);
     case "take_message":
       return message(raw, ctx);
+    case "submit_order":
+      return submitOrder(raw, ctx);
     default:
       return { ok: false, error: "unknown_tool", message: `Unknown tool ${name}` };
   }

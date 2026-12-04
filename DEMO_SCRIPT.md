@@ -64,6 +64,22 @@ On camera, over the architecture diagram if you want it:
 
 End on the testing number in large type.
 
+## Second scene — counter orders (swap in, or cut to 45 seconds)
+
+Keep the reservation and catering story as the main video. This scene shows the other mode. Use `restaurants/burger-stand.yaml`.
+
+**Caller:** Can I get a double-patty cheeseburger, house style, and a cheeseburger, and a chocolate shake, for takeout?
+
+**Rio:** Anything else?
+
+**Caller:** No onions on the second one. Actually, make that two.
+
+**Rio** reads two shakes, the second burger with no onions, the house-style double, and the total, then asks to place it.
+
+**Caller:** Yes.
+
+Cut to the desk. The kitchen ticket is there, with the total, and nothing was texted to the guest. If you have ten seconds left, flash the benchmark line: 1,000 train orders and 1,000 held-out orders, 100% exact ticket match, text only, not live audio.
+
 ## Shot list
 
 - Phone screen or a speakerphone, so the ring and Elena's first sentence are visible and audible.

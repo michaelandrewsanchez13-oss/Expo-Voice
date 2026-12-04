@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { EMPTY_STORE, type CallLog, type GuestMessage, type Lead, type Reservation, type StoreData } from "./types.js";
+import { EMPTY_STORE, type CallLog, type GuestMessage, type KitchenTicket, type Lead, type Reservation, type StoreData } from "./types.js";
 
 export class Store {
   private data: StoreData;
@@ -28,6 +28,7 @@ export class Store {
       reservations: parsed.reservations ?? [],
       leads: parsed.leads ?? [],
       messages: parsed.messages ?? [],
+      orders: parsed.orders ?? [],
       calls: parsed.calls ?? [],
     };
     this.mtime = stat.mtimeMs;
@@ -65,6 +66,11 @@ export class Store {
   get calls(): CallLog[] {
     this.reload();
     return this.data.calls;
+  }
+
+  get orders(): KitchenTicket[] {
+    this.reload();
+    return this.data.orders;
   }
 
   addReservation(reservation: Reservation): Reservation {
@@ -107,6 +113,18 @@ export class Store {
     this.data.messages.push(message);
     this.persist();
     return message;
+  }
+
+  addOrder(order: KitchenTicket): KitchenTicket {
+    this.reload();
+    this.data.orders.push(order);
+    this.persist();
+    return order;
+  }
+
+  getOrder(id: string): KitchenTicket | undefined {
+    this.reload();
+    return this.data.orders.find((order) => order.id === id);
   }
 
   getReservation(id: string): Reservation | undefined {

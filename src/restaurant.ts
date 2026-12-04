@@ -72,12 +72,39 @@ const restaurantSchema = z.object({
         name: z.string(),
         description: z.string(),
         price: z.number().nonnegative(),
-        course: z.enum(["starter", "main", "dessert"]),
+        course: z.enum(["starter", "main", "dessert", "burger", "side", "drink", "shake", "kids"]),
         tags: z.array(z.string()),
         allergens: z.array(z.string()),
+        order: z
+          .object({
+            category: z.enum(["burger", "side", "drink", "shake", "kids"]),
+            phrases: z.array(z.string().min(1)).min(1),
+            sizes: z.record(z.string(), z.number()).optional(),
+            patties: z.number().int().nonnegative().optional(),
+            cheese: z.number().int().nonnegative().optional(),
+            side: z.boolean().optional(),
+          })
+          .optional(),
       }),
     )
     .min(1),
+  ordering: z
+    .object({
+      enabled: z.boolean(),
+      taxRate: z.number().min(0).default(0),
+      upsellItemId: z.string().min(1),
+      upsellPrompt: z.string().min(1).default("Want fries with that?"),
+      modifiers: z.array(
+        z.object({
+          id: z.string().min(1),
+          name: z.string().min(1),
+          price: z.number().nonnegative(),
+          phrases: z.array(z.string().min(1)).min(1),
+          categories: z.array(z.string().min(1)).min(1),
+        }),
+      ),
+    })
+    .optional(),
 });
 
 export type Restaurant = z.infer<typeof restaurantSchema>;

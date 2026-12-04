@@ -1,0 +1,19 @@
+{
+  "train": {
+    "seed": 20261204,
+    "count": 1000,
+    "exact": 1000,
+    "accuracy": 1,
+    "errors": {},
+    "failures": []
+  },
+  "heldOut": {
+    "seed": 20270125,
+    "count": 1000,
+    "exact": 1000,
+    "accuracy": 1,
+    "errors": {},
+    "failures": []
+  },
+  "note": "Text-level accuracy on seeded synthetic orders. This is not a measure of real phone audio or open-ended speech. No OpenAI or Anthropic key was set, so the live model adapters were not scored."
+}

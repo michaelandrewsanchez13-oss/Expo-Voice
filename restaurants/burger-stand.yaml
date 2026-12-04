@@ -1,0 +1,352 @@
+# Desert Double Burgers is fictional. A counter-service stand, not a full-service dining room.
+# Item names are generic. Do not add trademarked stand names or trademarked build names.
+
+id: desert-double
+name: Desert Double Burgers
+hostName: Rio
+cuisine: Counter-service burgers
+tagline: A Palm Desert walk-up stand for burgers, fries, and shakes.
+
+address: 415 Patty Lane
+city: Palm Desert
+region: California
+postalCode: "92211"
+timezone: America/Los_Angeles
+spokenAddress: 415 Patty Lane in Palm Desert, California
+parking: The lot is in front of the stand. Drive-thru is the right-hand lane.
+
+greeting: Desert Double Burgers, this is Rio. I can take a takeout or drive-thru order.
+
+allergenPolicy: >
+  The stand is not allergen-free. Rio may say what is on a build, and may note a
+  request for the cook, but must never guarantee that an item is safe.
+
+policies:
+  holdMinutes: 10
+  maxPartyOnPhone: 6
+  lastSeatingMinutesBeforeClose: 30
+  cancellation: Counter orders are made when you arrive.
+  dress: Come as you are.
+  kids: Kids burgers and kids fries are on the board.
+  largeParty: Large office orders can be taken as a note for the owner.
+
+hours:
+  monday:
+    - { service: lunch, open: "10:30", close: "22:00" }
+  tuesday:
+    - { service: lunch, open: "10:30", close: "22:00" }
+  wednesday:
+    - { service: lunch, open: "10:30", close: "22:00" }
+  thursday:
+    - { service: lunch, open: "10:30", close: "22:00" }
+  friday:
+    - { service: lunch, open: "10:30", close: "23:00" }
+  saturday:
+    - { service: lunch, open: "10:30", close: "23:00" }
+  sunday:
+    - { service: lunch, open: "10:30", close: "22:00" }
+
+capacity:
+  seatsPerSlot: 12
+
+serviceArea:
+  - Palm Desert
+  - Cathedral City
+  - Rancho Mirage
+  - Palm Springs
+  - Indio
+
+scoring:
+  hotBudgetPerPerson: 50
+  warmBudgetPerPerson: 35
+  hotScore: 6
+  warmScore: 3
+  largeGuestCount: 20
+  midGuestCount: 12
+  soonDays: 14
+  highValueOccasions: [office, wedding, rehearsal]
+
+voice:
+  language: en-US
+  ttsProvider: Google
+  voice: en-US-Neural2-F
+  transcriptionProvider: Deepgram
+  speechModel: nova-3-general
+  interruptible: any
+
+ordering:
+  enabled: true
+  taxRate: 0
+  upsellItemId: fries
+  upsellPrompt: Want fries with that?
+  modifiers:
+    - id: extra-patty
+      name: extra patty
+      price: 1.1
+      phrases: [two extra patties, three extra patties, 2 extra patties, 3 extra patties, extra patty, extra patties, add a patty, another patty]
+      categories: [burger]
+    - id: extra-cheese
+      name: extra cheese
+      price: 0.5
+      phrases: [extra cheese, add cheese]
+      categories: [burger, kids]
+    - id: no-cheese
+      name: no cheese
+      price: 0
+      phrases: [no cheese, hold the cheese, without cheese]
+      categories: [burger, kids]
+    - id: lettuce-wrap
+      name: lettuce wrap
+      price: 0
+      phrases: [lettuce wrap, lettuce wrapped, wrapped in lettuce]
+      categories: [burger, kids]
+    - id: grilled-onions
+      name: grilled onions
+      price: 0
+      phrases: [grilled onions, grilled onion]
+      categories: [burger, kids]
+    - id: raw-onions
+      name: raw onions
+      price: 0
+      phrases: [raw onions, raw onion, with onions, add onions]
+      categories: [burger, kids]
+    - id: no-onions
+      name: no onions
+      price: 0
+      phrases: [no onions, no onion, hold the onions, without onions]
+      categories: [burger, kids]
+    - id: house-style
+      name: house style
+      price: 0.4
+      phrases: [house style, mustard grilled]
+      categories: [burger]
+    - id: well-done
+      name: well done
+      price: 0
+      phrases: [well done]
+      categories: [side, kids]
+    - id: light
+      name: light
+      price: 0
+      phrases: [light]
+      categories: [side, kids]
+    - id: chopped-chilies
+      name: chopped chilies
+      price: 0.45
+      phrases: [chopped chilies, chopped chili, add chilies]
+      categories: [burger, side, kids]
+    - id: extra-toasted-bun
+      name: extra toasted bun
+      price: 0
+      phrases: [extra toasted bun, extra toast, toast the bun]
+      categories: [burger, kids]
+    - id: no-tomato
+      name: no tomato
+      price: 0
+      phrases: [no tomato, hold the tomato, without tomato]
+      categories: [burger, kids]
+    - id: no-lettuce
+      name: no lettuce
+      price: 0
+      phrases: [no lettuce, hold the lettuce, without lettuce]
+      categories: [burger, kids]
+    - id: no-spread
+      name: no spread
+      price: 0
+      phrases: [no spread, hold the spread, without spread]
+      categories: [burger, kids]
+    - id: cut-in-half
+      name: cut in half
+      price: 0
+      phrases: [cut in half, cut it in half, cut in two]
+      categories: [burger, kids]
+
+menu:
+  - id: hamburger
+    name: Hamburger
+    description: Single beef patty, lettuce, tomato, spread, and onion on a bun.
+    price: 3.9
+    course: burger
+    tags: []
+    allergens: [gluten, sesame]
+    order:
+      category: burger
+      phrases: [hamburger, ham burger]
+      patties: 1
+      cheese: 0
+  - id: cheeseburger
+    name: Cheeseburger
+    description: Single beef patty with cheese, lettuce, tomato, spread, and onion.
+    price: 4.5
+    course: burger
+    tags: []
+    allergens: [gluten, dairy, sesame]
+    order:
+      category: burger
+      phrases: [cheeseburger]
+      patties: 1
+      cheese: 1
+  - id: double-cheeseburger
+    name: Double-patty cheeseburger
+    description: Two beef patties and two slices of cheese.
+    price: 5.9
+    course: burger
+    tags: []
+    allergens: [gluten, dairy, sesame]
+    order:
+      category: burger
+      phrases: [double patty cheeseburger, double cheeseburger]
+      patties: 2
+      cheese: 2
+  - id: fries
+    name: Fries
+    description: Salted fries. The fryer is shared.
+    price: 2.5
+    course: side
+    tags: []
+    allergens: []
+    order:
+      category: side
+      phrases: [fries, fry]
+      side: true
+  - id: cheese-fries
+    name: Cheese fries
+    description: Fries with melted cheese.
+    price: 3.9
+    course: side
+    tags: []
+    allergens: [dairy]
+    order:
+      category: side
+      phrases: [cheese fries, cheesy fries]
+      side: true
+  - id: house-fries
+    name: House fries
+    description: Fries with cheese, spread, and grilled onions.
+    price: 4.4
+    course: side
+    tags: []
+    allergens: [dairy]
+    order:
+      category: side
+      phrases: [house fries, house style fries, fries house style]
+      side: true
+  - id: chocolate-shake
+    name: Chocolate shake
+    description: Chocolate ice cream shake.
+    price: 3.4
+    course: shake
+    tags: []
+    allergens: [dairy]
+    order:
+      category: shake
+      phrases: [chocolate shake]
+  - id: vanilla-shake
+    name: Vanilla shake
+    description: Vanilla ice cream shake.
+    price: 3.4
+    course: shake
+    tags: []
+    allergens: [dairy]
+    order:
+      category: shake
+      phrases: [vanilla shake]
+  - id: strawberry-shake
+    name: Strawberry shake
+    description: Strawberry ice cream shake.
+    price: 3.4
+    course: shake
+    tags: []
+    allergens: [dairy]
+    order:
+      category: shake
+      phrases: [strawberry shake]
+  - id: neapolitan-shake
+    name: Neapolitan swirl shake
+    description: Chocolate, vanilla, and strawberry swirled together.
+    price: 3.6
+    course: shake
+    tags: []
+    allergens: [dairy]
+    order:
+      category: shake
+      phrases: [neapolitan swirl shake, neapolitan shake, neapolitan swirl]
+  - id: cola
+    name: Cola
+    description: Fountain cola.
+    price: 2.1
+    course: drink
+    tags: []
+    allergens: []
+    order:
+      category: drink
+      phrases: [cola]
+      sizes: { small: 1.8, medium: 2.1, large: 2.5 }
+  - id: lemon-lime
+    name: Lemon-lime
+    description: Fountain lemon-lime soda.
+    price: 2.1
+    course: drink
+    tags: []
+    allergens: []
+    order:
+      category: drink
+      phrases: [lemon lime]
+      sizes: { small: 1.8, medium: 2.1, large: 2.5 }
+  - id: root-beer
+    name: Root beer
+    description: Fountain root beer.
+    price: 2.1
+    course: drink
+    tags: []
+    allergens: []
+    order:
+      category: drink
+      phrases: [root beer]
+      sizes: { small: 1.8, medium: 2.1, large: 2.5 }
+  - id: orange-soda
+    name: Orange soda
+    description: Fountain orange soda.
+    price: 2.1
+    course: drink
+    tags: []
+    allergens: []
+    order:
+      category: drink
+      phrases: [orange soda]
+      sizes: { small: 1.8, medium: 2.1, large: 2.5 }
+  - id: kids-burger
+    name: Kids burger
+    description: Smaller single patty on a plain bun.
+    price: 3.2
+    course: kids
+    tags: []
+    allergens: [gluten]
+    order:
+      category: kids
+      phrases: [kids burger]
+      patties: 1
+      cheese: 0
+  - id: kids-cheeseburger
+    name: Kids cheeseburger
+    description: Smaller single patty with cheese.
+    price: 3.6
+    course: kids
+    tags: []
+    allergens: [gluten, dairy]
+    order:
+      category: kids
+      phrases: [kids cheeseburger]
+      patties: 1
+      cheese: 1
+  - id: kids-fries
+    name: Kids fries
+    description: A small carton of fries.
+    price: 1.6
+    course: kids
+    tags: []
+    allergens: []
+    order:
+      category: kids
+      phrases: [kids fries]
+      side: true

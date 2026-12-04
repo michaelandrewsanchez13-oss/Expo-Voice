@@ -21,6 +21,8 @@ export type Env = {
   dashboardToken: string | null;
   skipTwilioSignature: boolean;
   demoRoutes: boolean;
+  kitchenWebhookUrl: string | null;
+  kitchenSmsNumber: string | null;
 };
 
 function blank(value: string | undefined): string | null {
@@ -40,6 +42,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   }
   const transfer = blank(source.HUMAN_TRANSFER_NUMBER);
   const twilioNumber = blank(source.TWILIO_PHONE_NUMBER);
+  const kitchenSms = blank(source.KITCHEN_SMS_NUMBER);
   return {
     port: Number(source.PORT || 4317),
     publicBaseUrl: blank(source.PUBLIC_BASE_URL)?.replace(/\/$/, "") ?? null,
@@ -57,6 +60,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     dashboardToken: blank(source.DASHBOARD_TOKEN),
     skipTwilioSignature: flag(source.SKIP_TWILIO_SIGNATURE, true),
     demoRoutes: flag(source.DEMO_ROUTES, true),
+    kitchenWebhookUrl: blank(source.KITCHEN_WEBHOOK_URL),
+    kitchenSmsNumber: kitchenSms ? normalizePhone(kitchenSms) : null,
   };
 }
 

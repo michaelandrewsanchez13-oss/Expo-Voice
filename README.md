@@ -70,6 +70,16 @@ npm run sim
 
 `/quit` hangs up. Add `--llm` after the script name (`npm run sim -- chat --llm`) once an API key is in `.env`. Scripted `npm run demo` stays on the built-in host so it does the same thing every time.
 
+## Counter orders
+
+Desert Double Burgers is a fictional walk-up stand in `restaurants/burger-stand.yaml`. Set `RESTAURANT_CONFIG` to that file and restart. Rio takes a takeout or drive-thru order: items, quantities, sizes, and modifiers. A caller can change the order before the end ("no onions on the second one", "make that two"). Rio offers fries once, and only when the order has no side yet, then reads the full ticket and the total. The kitchen ticket is saved after a yes. Set `KITCHEN_WEBHOOK_URL` or `KITCHEN_SMS_NUMBER` if the kitchen should get a copy. That path does not text the guest.
+
+```bash
+npm run bench
+```
+
+The benchmark speaks 1,000 generated orders, then 1,000 from a held-out seed, through the same call and compares each ticket to the structured order (item, quantity, modifiers, size, total). Built-in host: **100% exact** on train seed `20261204` (1000/1000) and **100% exact** on held-out seed `20270125` (1000/1000). Details are in `bench/results/summary.md`. This measures text accuracy on those phrasings, not live audio. No model key was set for this run, so the live adapters were not scored.
+
 ## The owner desk
 
 [http://127.0.0.1:4317/](http://127.0.0.1:4317/) shows leads waiting for you, reservations, and call transcripts.
@@ -112,11 +122,11 @@ For a host you leave running, any Node host works: a small VM, Render, Fly, or R
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI tool calling. Default model `gpt-4o-mini`. |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Anthropic tool calling. Default model `claude-sonnet-4-5`. |
 
-The built-in host and the live models share the same tools: hours, menu, availability, reservations, leads, chef flags, transfer, and messages. A live model is what you want on the real phone line. The built-in host is what the tests and `npm run demo` run, so the restaurant flows work with no key.
+The built-in host and the live models share the same tools: hours, menu, availability, reservations, leads, counter orders, chef flags, transfer, and messages. A live model is what you want on the real phone line. The built-in host is what the tests and `npm run demo` run, so the restaurant flows work with no key.
 
 ## Onboard another restaurant
 
-Copy `restaurants/mesa-verde.yaml` and point `RESTAURANT_CONFIG` at the copy. The file holds the name, the greeting, hours, menu, prices, allergens, service area, seating cap, and the scoring thresholds. There are no secrets in it. Restart the app after you save.
+Copy `restaurants/mesa-verde.yaml` and point `RESTAURANT_CONFIG` at the copy. The file holds the name, the greeting, hours, menu, prices, allergens, service area, seating cap, and the scoring thresholds. Add an `ordering` block, as in the burger stand file, to turn on counter orders. There are no secrets in it. Restart the app after you save.
 
 Parties larger than `policies.maxPartyOnPhone` (8 at Mesa Verde) are treated as private events, not as a normal reservation.
 
@@ -155,7 +165,7 @@ More detail is in [ARCHITECTURE.md](ARCHITECTURE.md). The recording script is [D
 npm test
 ```
 
-They cover a Friday hours question, a closed Monday, parking, a full reservation with read-back, a full seating that offers another time, a hot catering lead that is not texted, warm and cold scores, a transfer, a message when no host number is set, an allergy answer that never says the dish is safe, both model adapters, ConversationRelay TwiML, and the approve button.
+They cover a Friday hours question, a closed Monday, parking, a full reservation with read-back, a full seating that offers another time, a hot catering lead that is not texted, warm and cold scores, a transfer, a message when no host number is set, an allergy answer that never says the dish is safe, a counter order with a mid-order change, 200 train and 200 held-out order calls, both model adapters, ConversationRelay TwiML, and the approve button.
 
 ## Demo video
 

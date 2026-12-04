@@ -45,6 +45,12 @@ flowchart LR
   Sms --> Caller
 ```
 
+## Counter orders
+
+When the restaurant file has `ordering.enabled`, the host can take a takeout or drive-thru order. The built-in host parses items, sizes, and modifiers, applies a correction before the order is closed, upsells fries once if there is no side, and calls `submit_order` only after the caller agrees to the read-back. The tool prices the ticket from the config and stores it. `KITCHEN_WEBHOOK_URL` and `KITCHEN_SMS_NUMBER` are optional copies for the kitchen. They are not guest messages, and they do not skip owner approval on catering texts.
+
+`npm run bench` generates 1,000 orders from seed `20261204` and 1,000 from held-out seed `20270125`, runs each through that call, and writes `bench/results/summary.md`. Exact match means the ticket's item, quantity, modifiers, size, and total agree with the structured order. The current built-in host score is 100% on both seeds. That is text in, ticket out, on the generator's phrasing list. It is not an audio test.
+
 ## Onboarding
 
 A new restaurant is a YAML file: identity, spoken address, hours, menu with allergen lists, service-area cities, seats per seating, and the score thresholds. The voice webhook does not change.

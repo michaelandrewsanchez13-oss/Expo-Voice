@@ -29,6 +29,9 @@ import {
 } from "./extract.js";
 import { speakDayHours, speakWeekHours } from "./hours.js";
 import { speakMenu } from "./menu.js";
+import { catalogFrom } from "../ordering/model.js";
+import { utteranceHasItem } from "../ordering/parse.js";
+import { OrderTaker } from "../ordering/taker.js";
 
 export type DialogueHost = {
   restaurant: Restaurant;
@@ -39,7 +42,7 @@ export type DialogueHost = {
   setHandoff: (handoff: Handoff | null) => void;
 };
 
-type Mode = "idle" | "reservation" | "catering" | "message";
+type Mode = "idle" | "reservation" | "catering" | "message" | "order";
 type Expecting =
   | null
   | "reservation_details"
@@ -87,6 +90,7 @@ export class LocalDialogue {
   private res: ReservationSlots = {};
   private lead: LeadSlots = {};
   private msg: MessageSlots = {};
+  private taker: OrderTaker | null = null;
 
   constructor(private readonly host: DialogueHost) {}
 
@@ -95,6 +99,7 @@ export class LocalDialogue {
     if (isTransferRequest(trimmed) || trimmed === "0") {
       return { text: await this.transfer(trimmed), streamed: false };
     }
+    if (this.mode === "order") return { text: await this.orderTaker().handle(trimmed), streamed: false };
     if (this.mode === "reservation") return { text: await this.reservationTurn(trimmed), streamed: false };
     if (this.mode === "catering") return { text: await this.cateringTurn(trimmed), streamed: false };
     if (this.mode === "message") return { text: await this.messageTurn(trimmed), streamed: false };
@@ -121,6 +126,11 @@ export class LocalDialogue {
       this.host.setHandoff({ reasonCode: "goodbye", reason: "Caller said goodbye" });
       return `Thanks for calling ${this.host.restaurant.name}. Have a good evening.`;
     }
+    if (this.shouldStartOrder(text)) {
+      this.mode = "order";
+      this.misses = 0;
+      return this.orderTaker().handle(text);
+    }
     const party = extractPartySize(text) ?? extractGuestCount(text);
     if (mentionsCatering(text) || (party != null && party > this.host.restaurant.policies.maxPartyOnPhone)) {
       this.misses = 0;
@@ -142,7 +152,23 @@ export class LocalDialogue {
     if (this.misses >= 2) {
       return "I'm not sure I caught that. I can transfer you to the host stand, or take a message.";
     }
+    if (this.host.restaurant.ordering?.enabled) {
+      return "I can take a takeout or drive-thru order, or help with hours and the menu.";
+    }
     return "I can help with hours, the menu, a table, or a private event. What do you need?";
+  }
+
+  private shouldStartOrder(text: string): boolean {
+    if (!this.host.restaurant.ordering?.enabled) return false;
+    if (/\b(how much|what are your hours|where are you|do you have parking)\b/i.test(text)) return false;
+    const catalog = catalogFrom(this.host.restaurant);
+    if (!catalog) return false;
+    return utteranceHasItem(text, catalog) || /\b(takeout|to go|drive[- ]?thru|place an order)\b/i.test(text);
+  }
+
+  private orderTaker(): OrderTaker {
+    if (!this.taker) this.taker = new OrderTaker(this.host);
+    return this.taker;
   }
 
   private answerPlace(text: string): string {

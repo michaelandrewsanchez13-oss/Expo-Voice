@@ -1,4 +1,5 @@
 import { formatSpokenDate, todayIso } from "../datetime.js";
+import { catalogFrom } from "../ordering/model.js";
 import type { Restaurant } from "../restaurant.js";
 
 export function buildSystemPrompt(restaurant: Restaurant, now: Date): string {
@@ -16,5 +17,24 @@ export function buildSystemPrompt(restaurant: Restaurant, now: Date): string {
     "Follow-up texts are PENDING OWNER APPROVAL. Nothing is texted until the owner approves it on the desk. Say that plainly. Pass callerAgreedToOwnerFollowUp true only after the caller agrees.",
     "If the caller asks for a person, or you are unsure after one clarification, call transfer_to_human. If that cannot transfer, take a message.",
     "If you do not know something, say so. Then transfer or take a message.",
+    ...orderPrompt(restaurant),
   ].join("\n");
+}
+
+function orderPrompt(restaurant: Restaurant): string[] {
+  const catalog = catalogFrom(restaurant);
+  if (!catalog) return [];
+  const items = catalog.items
+    .map((item) => {
+      const sizes = item.sizes ? ` sizes ${Object.keys(item.sizes).join("/")}` : "";
+      return `${item.id} (${item.name}${sizes})`;
+    })
+    .join("; ");
+  const modifiers = catalog.modifiers.map((modifier) => modifier.id).join(", ");
+  return [
+    "This line takes takeout and drive-thru orders. Upsell once at most, and only if they have no fries yet.",
+    "Read the full order and the total, then wait for a yes before submit_order with callerConfirmed true.",
+    `Order items: ${items}.`,
+    `Modifier ids: ${modifiers}.`,
+  ];
 }

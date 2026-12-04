@@ -22,6 +22,13 @@ export function buildSummary(call: CallLog, store: Store, restaurant: Restaurant
       );
     }
   }
+  if (call.orderId) {
+    const order = store.getOrder(call.orderId);
+    if (order) {
+      const dollars = (order.totalCents / 100).toFixed(2);
+      parts.push(`${order.service} ticket ${order.code}, ${order.lines.length} lines, total $${dollars}.`);
+    }
+  }
   if (call.messageId) {
     const message = store.messages.find((item) => item.id === call.messageId);
     if (message) parts.push(`Message from ${message.callerName}.`);
