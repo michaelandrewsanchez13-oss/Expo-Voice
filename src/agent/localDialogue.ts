@@ -153,7 +153,9 @@ export class LocalDialogue {
       return "I'm not sure I caught that. I can transfer you to the host stand, or take a message.";
     }
     if (this.host.restaurant.ordering?.enabled) {
-      return "I can take a takeout or drive-thru order, or help with hours and the menu.";
+      return this.host.restaurant.ordering.mode === "dining"
+        ? "I can take an order for a table, or help with hours and the menu."
+        : "I can take a takeout or drive-thru order, or help with hours and the menu.";
     }
     return "I can help with hours, the menu, a table, or a private event. What do you need?";
   }

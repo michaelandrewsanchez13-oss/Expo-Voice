@@ -28,9 +28,17 @@ Stay on the call or start a second one.
 
 **Elena** says nothing goes out until the owner approves the text. Cut to the desk long enough to show the card still waiting. Do not press Approve unless the text will arrive on camera before the next scene. If you do press it, the text has to be the draft, and it has to arrive after the click.
 
-## 0:40–1:30 — the table orders, two ears
+## 0:40–1:30 — phone and POS, then the pass
 
-Open `/earpiece`. Press **Play the peak**.
+With `npm start` already up, run `npm run demo:service` before you roll, or do it on camera if it is fast.
+
+Open `/pass` on the TV. Table 8 is Elena's phone order: two wagyu, and the cucumber in red for sesame. Table 4 and table 12 are the Toast simulator, labeled POS. Table 15 is a walk-in. The header shows open tickets, the average, and the late count. The bottom rail is what has reached the pass.
+
+Say: "Same menu. Phone and POS. Expo fires each plate to the cook who owns it."
+
+## 1:30–2:10 — the ears
+
+Open `/earpiece`. Press **Play the peak** only if you still need a single fire. Otherwise stay on the rush.
 
 Konro's column: "Fire table 12: two wagyu." and "Fire table 12: one tsukune."
 
@@ -40,7 +48,7 @@ Say, while it's on screen: fry does not hear the allergy. The cucumber does not 
 
 On cold, say or type `heard`. The plate releases.
 
-## 1:30–2:10 — the chef, one station
+## 2:10–2:30 — the chef, one station
 
 Check only Cold. Push to talk, or type: "Slow down table 12, they're still on drinks."
 
@@ -48,13 +56,13 @@ Show fry's column. It does not get the note. Cold does.
 
 If you have a second phone on the Twilio kitchen number, let that be the cold earbud and say "heard" out loud. Otherwise the browser voice is the stand-in. Say that it is the same hub either way.
 
-## 2:10–2:40 — one safety line and the numbers
+## 2:30–2:45 — one safety line and the numbers
 
 "One earbud. The other ear stays open for the person beside you."
 
 Then, one breath: thirty simulated nights, every plate accounted for, allergy answers in a median of 13 seconds, three escalations to the sous, and no station over eight messages in a minute during the rush. It is a simulation.
 
-## 2:40–3:00 — the picture, then stop
+## 2:45–3:00 — the picture, then stop
 
 Hold the architecture diagram: guest line to Elena, one ConversationRelay session per earpiece, chef push-to-talk into the same hub.
 

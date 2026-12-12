@@ -6,6 +6,7 @@ import type { CallLog, Handoff, Outcome } from "../types.js";
 import { LocalDialogue, type DialogueHost } from "./localDialogue.js";
 import type { ModelState, ToolModel, ToolTrace } from "./llm.js";
 import type { KitchenNotifier } from "../ordering/kitchen.js";
+import type { CanonicalOrder } from "../pos/order.js";
 import { executeTool, type ToolContext } from "./tools.js";
 
 const RANK: Record<Outcome, number> = {
@@ -41,6 +42,7 @@ export type SessionOptions = {
   transferNumber?: string | null;
   source?: "phone" | "simulator";
   kitchen?: KitchenNotifier | null;
+  expo?: { accept(order: CanonicalOrder): void } | null;
 };
 
 export class CallSession implements DialogueHost {
@@ -53,6 +55,7 @@ export class CallSession implements DialogueHost {
   private readonly store: Store;
   private readonly transferNumber: string | null;
   private readonly kitchen: KitchenNotifier | null;
+  private readonly expo: { accept(order: CanonicalOrder): void } | null;
   private readonly model: ToolModel | null;
   private readonly modelState: ModelState = { messages: [] };
   private readonly engine: Engine;
@@ -66,6 +69,7 @@ export class CallSession implements DialogueHost {
     this.now = options.now ?? new Date();
     this.transferNumber = options.transferNumber ?? null;
     this.kitchen = options.kitchen ?? null;
+    this.expo = options.expo ?? null;
     this.model = options.model ?? null;
     this.callSid = options.callSid ?? `sim_${randomBytes(3).toString("hex")}`;
     const startedAt = this.now.toISOString();
@@ -206,6 +210,7 @@ export class CallSession implements DialogueHost {
         this.pendingHandoff = handoff;
       },
       kitchen: this.kitchen,
+      expo: this.expo,
     };
   }
 }

@@ -132,6 +132,21 @@ Copy `restaurants/mesa-verde.yaml` and point `RESTAURANT_CONFIG` at the copy. Th
 
 Parties larger than `policies.maxPartyOnPhone` (8 at Mesa Verde) are treated as private events, not as a normal reservation.
 
+## One screen for service
+
+Elena, the Toast simulator, and the pass share the Charcoal Bar menu. A phone order and a POS order land on the same board. Reservations and catering leads are unchanged.
+
+```bash
+npm start
+npm run demo:service
+```
+
+Then open [the pass](http://127.0.0.1:4317/pass). It is laid out for a TV or a tablet and still readable on a phone. Tickets update over a live stream. Green, amber, and red are the 15-minute clock. Each line shows its station, the cook holding it, and an allergy in red. The rail at the bottom is what is sitting on the pass.
+
+[The POS simulator](http://127.0.0.1:4317/pos) is labeled as a simulator. It posts a Toast-style order JSON through `src/pos/toastAdapter.ts`. It does not call Toast. A real Toast webhook can implement the same adapter later.
+
+`npm run demo:service` plays a short rush with no Twilio: Elena takes table 8 (two wagyu, a sesame cucumber), two POS checks and a walk-in follow, cooks say heard, and short plates hit the pass. To take that phone order on a real line, set `RESTAURANT_CONFIG=restaurants/charcoal-service.yaml`. The dish ids match `restaurants/charcoal-bar.yaml`.
+
 ## Expo Kitchen earpiece
 
 Charcoal Bar is the owner's Palm Desert draft: Japanese-inspired, cooked on a binchotan konro. The menu and wine list are in `restaurants/charcoal-bar.yaml`. Food prices are placeholders. The pass is [the kitchen board](http://127.0.0.1:4317/kitchen). The earpieces are [the station board](http://127.0.0.1:4317/earpiece).

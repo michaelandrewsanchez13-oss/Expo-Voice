@@ -13,14 +13,15 @@ type RelayMessage = {
 };
 
 /** One ConversationRelay socket per earbud. Text is sent only to that station's sockets. */
-export function attachEarpiece(server: Server, hub: EarpieceHub, env: Env): WebSocketServer {
+export function attachEarpiece(server: Server, hub: EarpieceHub | (() => EarpieceHub), env: Env): WebSocketServer {
+  const current = () => (typeof hub === "function" ? hub() : hub);
   const wss = new WebSocketServer({ server, path: "/earpiece/relay" });
   wss.on("connection", (socket, request) => {
     if (!validSocket(request, env)) {
       socket.close(1008, "invalid signature");
       return;
     }
-    bindEar(socket, hub);
+    bindEar(socket, current());
   });
   return wss;
 }

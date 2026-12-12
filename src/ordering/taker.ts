@@ -3,7 +3,7 @@ import type { Restaurant } from "../restaurant.js";
 import { catalogFrom, cloneLines, hasSide, readback, upsellLine, type Catalog, type Line, type ServiceMode } from "./model.js";
 import { applyUtterance, isDone, utteranceHasItem } from "./parse.js";
 
-type Phase = "building" | "upsell" | "confirm" | "done";
+type Phase = "building" | "table" | "upsell" | "confirm" | "done";
 
 export type OrderHost = {
   restaurant: Restaurant;
@@ -15,6 +15,8 @@ export class OrderTaker {
   private service: ServiceMode = "takeout";
   private phase: Phase = "building";
   private upsold = false;
+  private table = "";
+  private allergy = "";
   private readonly catalog: Catalog;
 
   constructor(private readonly host: OrderHost) {
@@ -29,10 +31,20 @@ export class OrderTaker {
       this.service = "takeout";
       this.phase = "building";
       this.upsold = false;
+      this.table = "";
+      this.allergy = "";
     }
+    if (this.phase === "table") return this.answerTable(text);
     if (this.phase === "upsell") return this.answerUpsell(text);
     if (this.phase === "confirm") return this.answerConfirm(text);
     return this.build(text);
+  }
+
+  private answerTable(text: string): string {
+    const table = text.match(/\b(\d{1,3}|[a-z]\d+)\b/i);
+    if (!table) return "Which table number?";
+    this.table = table[1];
+    return this.finish();
   }
 
   private answerUpsell(text: string): string {
@@ -61,17 +73,22 @@ export class OrderTaker {
   }
 
   private build(text: string): string {
+    this.note(text);
     const before = signature(this.lines);
     const next = applyUtterance(cloneLines(this.lines), text, this.catalog);
     this.lines = next.lines;
     if (next.service) this.service = next.service;
     if (isDone(text)) return this.finish();
     if (signature(this.lines) !== before) return "Anything else?";
-    return this.lines.length ? "Anything else?" : "Tell me the burgers, fries, shakes, or sodas.";
+    return this.lines.length ? "Anything else?" : this.catalog.dining ? "What should I send to the kitchen?" : "Tell me the burgers, fries, shakes, or sodas.";
   }
 
   private finish(): string {
     if (!this.lines.length) return "What would you like?";
+    if (this.catalog.dining && !this.table) {
+      this.phase = "table";
+      return "Which table is this for?";
+    }
     if (!this.upsold && !hasSide(this.lines, this.catalog)) {
       this.phase = "upsell";
       return this.catalog.upsellPrompt;
@@ -81,9 +98,14 @@ export class OrderTaker {
   }
 
   private async submit(): Promise<string> {
+    if (this.allergy) {
+      await this.host.callTool("flag_for_chef", { note: `${this.allergy} allergy on table ${this.table || "the phone order"}` });
+    }
     const result = await this.host.callTool("submit_order", {
       service: this.service,
       callerConfirmed: true,
+      ...(this.table ? { table: this.table } : {}),
+      ...(this.allergy ? { allergy: this.allergy } : {}),
       lines: this.lines.map((line) => ({
         itemId: line.itemId,
         quantity: line.quantity,
@@ -95,8 +117,16 @@ export class OrderTaker {
     });
     if (result.ok !== true) return String(result.message ?? "I couldn't send that to the kitchen.");
     this.phase = "done";
+    if (this.catalog.dining) return `Ticket ${String(result.code)} is on the pass${this.table ? ` for table ${this.table}` : ""}.`;
     const where = this.service === "drive-thru" ? "at the window" : "at the counter";
     return `Ticket ${String(result.code)}. We'll call it ${where}.`;
+  }
+
+  private note(text: string): void {
+    const table = text.match(/\btable\s+([a-z]?\d+)\b/i);
+    if (table?.[1]) this.table = table[1];
+    const allergy = text.match(/\b(sesame|fish|gluten|shellfish|dairy)\b/i);
+    if (allergy?.[1] && /\ballerg/i.test(text)) this.allergy = allergy[1].toLowerCase();
   }
 }
 

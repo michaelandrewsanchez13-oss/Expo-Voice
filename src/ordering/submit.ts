@@ -5,6 +5,7 @@ import type { Store } from "../store.js";
 import type { KitchenTicket, Outcome } from "../types.js";
 import type { KitchenNotifier } from "./kitchen.js";
 import { catalogFrom, cents, priceOrder, type Line, type ServiceMode } from "./model.js";
+import type { CanonicalOrder } from "../pos/order.js";
 
 type SubmitContext = {
   restaurant: Restaurant;
@@ -14,6 +15,7 @@ type SubmitContext = {
   setOrderId: (id: string) => void;
   setOutcome: (outcome: Outcome) => void;
   kitchen: KitchenNotifier | null;
+  expo?: { accept(order: CanonicalOrder): void } | null;
 };
 
 const lineSchema = z.object({
@@ -26,6 +28,8 @@ const lineSchema = z.object({
 const orderSchema = z.object({
   service: z.enum(["takeout", "drive-thru"]),
   callerConfirmed: z.boolean(),
+  table: z.string().optional(),
+  allergy: z.string().optional(),
   lines: z.array(lineSchema).min(1),
 });
 
@@ -74,6 +78,19 @@ export async function submitOrder(raw: unknown, ctx: SubmitContext): Promise<Rec
   ctx.store.addOrder(ticket);
   ctx.setOrderId(ticket.id);
   ctx.setOutcome("order");
+  ctx.expo?.accept({
+    externalId: ticket.id,
+    source: "phone",
+    table: parsed.data.table?.trim() || "phone",
+    items: lines.map((line) => ({
+      itemId: line.itemId,
+      quantity: line.quantity,
+      mods: Object.entries(line.modifiers)
+        .filter(([, count]) => count > 0)
+        .map(([id]) => id.replaceAll("-", " ")),
+      allergy: parsed.data.allergy ?? null,
+    })),
+  });
   return {
     ok: true,
     orderId: ticket.id,

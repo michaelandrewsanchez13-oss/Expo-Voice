@@ -7,6 +7,7 @@ import type { SessionRegistry } from "../registry.js";
 import type { Restaurant } from "../restaurant.js";
 import type { Store } from "../store.js";
 import type { KitchenNotifier } from "../ordering/kitchen.js";
+import type { CanonicalOrder } from "../pos/order.js";
 import { TwilioSpeaker, playbackWaitMs } from "./speaker.js";
 import { validSocket } from "./signature.js";
 
@@ -17,6 +18,7 @@ export type RelayDeps = {
   model: ToolModel | null;
   registry: SessionRegistry;
   kitchen?: KitchenNotifier | null;
+  expo?: { accept(order: CanonicalOrder): void } | null;
   now?: () => Date;
 };
 
@@ -78,6 +80,7 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
         transferNumber: deps.env.humanTransferNumber,
         source: "phone",
         kitchen: deps.kitchen ?? null,
+        expo: deps.expo ?? null,
       });
       deps.registry.set(callSid, session);
       return;

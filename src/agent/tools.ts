@@ -12,6 +12,7 @@ import { searchMenu } from "./menu.js";
 import { scoreLead } from "./scoring.js";
 import { isWeekdayName, type Weekday } from "../datetime.js";
 import type { KitchenNotifier } from "../ordering/kitchen.js";
+import type { CanonicalOrder } from "../pos/order.js";
 import { submitOrder } from "../ordering/submit.js";
 
 export type ToolContext = {
@@ -29,6 +30,7 @@ export type ToolContext = {
   setOutcome: (outcome: Outcome) => void;
   setHandoff: (handoff: Handoff | null) => void;
   kitchen: KitchenNotifier | null;
+  expo?: { accept(order: CanonicalOrder): void } | null;
 };
 
 export type ToolSpec = {
@@ -153,6 +155,8 @@ export const toolSpecs: ToolSpec[] = [
       properties: {
         service: { type: "string", enum: ["takeout", "drive-thru"] },
         callerConfirmed: { type: "boolean" },
+        table: { type: "string" },
+        allergy: { type: "string" },
         lines: {
           type: "array",
           items: {

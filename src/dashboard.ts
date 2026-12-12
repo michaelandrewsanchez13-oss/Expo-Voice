@@ -72,7 +72,7 @@ export function renderDesk(data: DeskData): string {
 <body>
   <header>
     <div class="wrap">
-      <div class="brand">Expo Voice · RevenueLabs · <a href="/kitchen">Kitchen pass</a> · <a href="/earpiece">Earpiece</a></div>
+      <div class="brand">Expo Voice · RevenueLabs · <a href="/pass">Live pass</a> · <a href="/pos">POS simulator</a> · <a href="/earpiece">Earpiece</a></div>
       <h1>${escapeHtml(data.restaurant.name)} desk</h1>
       <p class="sub">${escapeHtml(data.restaurant.tagline)} Follow-up texts stay here until you approve them. The phone host cannot send one on its own.</p>
       <div class="meta">

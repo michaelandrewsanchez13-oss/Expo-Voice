@@ -8,7 +8,7 @@ License: MIT (`LICENSE` at the repository root).
 
 Expo is the voice of the restaurant, front of house and back of house.
 
-A guest calls Elena. She can answer hours and the menu, book a table after a read-back and a yes, or take a catering lead. The lead is scored, a follow-up text is drafted, and nothing is texted until the owner presses Approve. When the table orders, Expo Kitchen routes each plate to konro, fry, wok, cold, pastry, or bar and speaks the fire into that cook's earpiece. The cook says "heard." An allergy plate does not fire until that word. The chef can push a note to one station, and the others do not hear it.
+A guest calls Elena. She can answer hours and the menu, book a table after a read-back and a yes, or take a catering lead. The lead is scored, a follow-up text is drafted, and nothing is texted until the owner presses Approve. When the table orders, from Elena on the phone or from the Toast simulator on the pass, Expo Kitchen routes each plate to konro, fry, wok, cold, pastry, or bar and speaks the fire into that cook's earpiece. The cook says "heard." An allergy plate does not fire until that word. The same tickets show on `/pass`, with a running clock. The Toast screen is a simulator and does not call Toast. The chef can push a note to one station, and the others do not hear it.
 
 The owner desk lists that draft. Approve and send text delivers that exact message over Twilio SMS. Decline sends nothing. Approving twice does not send a second text. Every call keeps a transcript and a one-line outcome.
 
@@ -45,7 +45,10 @@ npm run setup
 npm test
 npm run demo
 npm start
+npm run demo:service
 ```
+
+The pass is http://127.0.0.1:4317/pass and the Toast simulator is http://127.0.0.1:4317/pos.
 
 Then open http://127.0.0.1:4317/ and press Run sample calls. Approve does not send a text until Twilio credentials are present.
 

@@ -72,12 +72,12 @@ const restaurantSchema = z.object({
         name: z.string(),
         description: z.string(),
         price: z.number().nonnegative(),
-        course: z.enum(["starter", "main", "dessert", "burger", "side", "drink", "shake", "kids"]),
+        course: z.enum(["starter", "main", "dessert", "burger", "side", "drink", "shake", "kids", "plate"]),
         tags: z.array(z.string()),
         allergens: z.array(z.string()),
         order: z
           .object({
-            category: z.enum(["burger", "side", "drink", "shake", "kids"]),
+            category: z.enum(["burger", "side", "drink", "shake", "kids", "plate"]),
             phrases: z.array(z.string().min(1)).min(1),
             sizes: z.record(z.string(), z.number()).optional(),
             patties: z.number().int().nonnegative().optional(),
@@ -91,6 +91,7 @@ const restaurantSchema = z.object({
   ordering: z
     .object({
       enabled: z.boolean(),
+      mode: z.enum(["counter", "dining"]).default("counter"),
       taxRate: z.number().min(0).default(0),
       upsellItemId: z.string().min(1),
       upsellPrompt: z.string().min(1).default("Want fries with that?"),

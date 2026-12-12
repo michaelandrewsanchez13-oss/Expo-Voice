@@ -14,6 +14,7 @@
     "start": "tsx src/index.ts",
     "sim": "tsx src/simulator/cli.ts",
     "demo": "tsx src/simulator/cli.ts all",
+    "demo:service": "tsx src/demo/service-cli.ts",
     "bench": "tsx src/bench/cli.ts",
     "sim:kitchen": "tsx src/sim/kitchen-cli.ts",
     "sim:earpiece": "tsx src/sim/earpiece-cli.ts",

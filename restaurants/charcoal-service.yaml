@@ -1,0 +1,97 @@
+# Voice host for Charcoal Bar. Same dish ids as restaurants/charcoal-bar.yaml.
+# Elena takes a dining-room order. The pass and the Toast simulator use those ids too.
+
+id: charcoal-bar
+name: Charcoal Bar
+hostName: Elena
+cuisine: Japanese-inspired, cooked over binchotan
+tagline: Japanese-inspired, desert-grown. Cooked over binchotan.
+
+address: Charcoal Bar, Palm Desert
+city: Palm Desert
+region: California
+postalCode: "92260"
+timezone: America/Los_Angeles
+spokenAddress: Charcoal Bar in Palm Desert
+parking: The lot is behind the room.
+
+greeting: Charcoal Bar, this is Elena. I can take an order for a table, or help with hours and the menu.
+
+allergenPolicy: >
+  The kitchen is not allergen-free. Elena may say what a dish lists and flag an
+  allergy for the station, but must never guarantee that a plate is safe.
+
+policies:
+  holdMinutes: 15
+  maxPartyOnPhone: 8
+  lastSeatingMinutesBeforeClose: 30
+  cancellation: Please call if you need to cancel.
+  dress: Come as you are.
+  kids: Small plates are easy to share.
+  largeParty: Parties over 8 are a private-dining note for the owner.
+
+hours:
+  monday:
+    - { service: dinner, open: "17:00", close: "21:30" }
+  tuesday:
+    - { service: dinner, open: "17:00", close: "21:30" }
+  wednesday:
+    - { service: dinner, open: "17:00", close: "21:30" }
+  thursday:
+    - { service: dinner, open: "17:00", close: "21:30" }
+  friday:
+    - { service: dinner, open: "17:00", close: "21:30" }
+  saturday:
+    - { service: dinner, open: "17:00", close: "21:30" }
+  sunday:
+    - { service: dinner, open: "17:00", close: "21:30" }
+
+capacity:
+  seatsPerSlot: 46
+
+serviceArea:
+  - Palm Desert
+  - Cathedral City
+  - Rancho Mirage
+  - Palm Springs
+  - Indio
+
+scoring:
+  hotBudgetPerPerson: 80
+  warmBudgetPerPerson: 45
+  hotScore: 6
+  warmScore: 3
+  largeGuestCount: 20
+  midGuestCount: 12
+  soonDays: 14
+  highValueOccasions: [buyout, rehearsal, private]
+
+voice:
+  language: en-US
+  ttsProvider: Google
+  voice: en-US-Neural2-F
+  transcriptionProvider: Deepgram
+  speechModel: nova-2-general
+  interruptible: "true"
+
+menu:
+  - { id: wagyu, name: Wagyu, description: "Salt, wasabi, over binchotan.", price: 16, course: plate, tags: [skewer], allergens: [], order: { category: plate, phrases: [wagyu] } }
+  - { id: tsukune, name: Tsukune, description: "Chicken meatball, egg yolk.", price: 9, course: plate, tags: [skewer], allergens: [], order: { category: plate, phrases: [tsukune] } }
+  - { id: cucumber, name: Smashed cucumber, description: "Sesame, chili.", price: 8, course: plate, tags: [cold], allergens: [sesame], order: { category: plate, phrases: [smashed cucumber, cucumber] } }
+  - { id: edamame, name: Edamame, description: "Chili salt.", price: 6, course: plate, tags: [cold], allergens: [], order: { category: plate, phrases: [edamame] } }
+  - { id: karaage, name: Karaage, description: "Crispy chicken.", price: 13, course: plate, tags: [fry], allergens: [gluten], order: { category: plate, phrases: [karaage] } }
+  - { id: gyoza, name: Pork and chive gyoza, description: "Chili crisp.", price: 12, course: plate, tags: [fry], allergens: [gluten], order: { category: plate, phrases: [gyoza] } }
+  - { id: shio-ramen, name: Hand-pulled shio ramen, description: "Chicken broth, charred scallion.", price: 19, course: plate, tags: [noodle], allergens: [gluten], order: { category: plate, phrases: [shio ramen, ramen] } }
+  - { id: shishito, name: Shishito, description: "Sea salt, lemon.", price: 7, course: plate, tags: [skewer], allergens: [], order: { category: plate, phrases: [shishito] } }
+  - { id: tuna-crudo, name: Tuna crudo, description: "Citrus ponzu, avocado.", price: 17, course: plate, tags: [cold], allergens: [fish], order: { category: plate, phrases: [tuna crudo, crudo] } }
+
+ordering:
+  enabled: true
+  mode: dining
+  taxRate: 0
+  upsellItemId: edamame
+  upsellPrompt: Want an order of edamame for the table?
+  modifiers:
+    - { id: extra-tare, name: extra tare, price: 0, phrases: [extra tare], categories: [plate] }
+    - { id: no-onion, name: no onion, price: 0, phrases: [no onion], categories: [plate] }
+    - { id: light-salt, name: light salt, price: 0, phrases: [light salt], categories: [plate] }

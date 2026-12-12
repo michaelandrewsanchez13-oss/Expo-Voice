@@ -21,7 +21,7 @@ export type ItemDef = {
   id: string;
   name: string;
   priceCents: number;
-  category: "burger" | "side" | "drink" | "shake" | "kids";
+  category: "burger" | "side" | "drink" | "shake" | "kids" | "plate";
   phrases: string[];
   sizes: Record<string, number> | null;
   patties: number | null;
@@ -46,6 +46,7 @@ export type Catalog = {
   upsellItemId: string;
   upsellPrompt: string;
   taxRate: number;
+  dining: boolean;
 };
 
 export function cents(price: number): number {
@@ -95,6 +96,7 @@ export function catalogFrom(restaurant: Restaurant): Catalog | null {
     upsellItemId: restaurant.ordering.upsellItemId,
     upsellPrompt: restaurant.ordering.upsellPrompt,
     taxRate: restaurant.ordering.taxRate,
+    dining: restaurant.ordering.mode === "dining",
   };
 }
 
@@ -210,7 +212,7 @@ export function ticketsEqual(
 export function readback(lines: Line[], catalog: Catalog, service: ServiceMode): string {
   const priced = priceOrder(lines, catalog, service);
   const spoken = priced.lines.map(speakTicketLine).join(", ");
-  const where = service === "drive-thru" ? "drive-thru" : "takeout";
+  const where = catalog.dining ? "for the dining room" : service === "drive-thru" ? "drive-thru" : "takeout";
   return `That's ${spoken}. Total is ${speakMoney(priced.totalCents)}, ${where}. Should I place that?`;
 }
 

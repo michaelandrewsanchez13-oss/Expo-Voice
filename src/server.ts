@@ -15,7 +15,11 @@ import { isEarRole, type EarRole } from "./earpiece/roles.js";
 import { buildEarpieceTwiml, stationQuery } from "./earpiece/twiml.js";
 import { renderEarpiece } from "./earpiece/view.js";
 import { Kitchen } from "./kitchen/engine.js";
-import { loadCharcoalMenu } from "./kitchen/menu.js";
+import { renderPass } from "./pass/view.js";
+import { ServiceDesk } from "./pass/service.js";
+import { renderPos } from "./pos/view.js";
+import { toastAdapter } from "./pos/toastAdapter.js";
+import { playServiceRush } from "./demo/rush.js";
 import { planNight, runNight } from "./kitchen/simulate.js";
 import { renderKitchen } from "./kitchen/view.js";
 import { buildConversationRelayTwiml, buildHandoffTwiml, parseHandoff } from "./voice/twiml.js";
@@ -32,11 +36,40 @@ export type AppDeps = {
 };
 
 export function createApp(deps: AppDeps): express.Express {
-  const pass = { kitchen: deps.kitchen ?? new Kitchen(loadCharcoalMenu(), "expo") };
-  pass.kitchen.voiceAck = true;
-  const earpiece = new EarpieceHub(pass.kitchen, process.env.EXPO_TTS_VOICE?.trim() || "en-US-Neural2-F");
+  const desk = deps.kitchen ? new ServiceDesk() : new ServiceDesk();
+  if (deps.kitchen) {
+    deps.kitchen.voiceAck = true;
+    desk.kitchen = deps.kitchen;
+    desk.earpiece = new EarpieceHub(deps.kitchen, process.env.EXPO_TTS_VOICE?.trim() || "en-US-Neural2-F");
+    desk.pass.bind(deps.kitchen, desk.earpiece.plan.assignments);
+  }
+  const pass = {
+    get kitchen() {
+      return desk.kitchen;
+    },
+    set kitchen(next: Kitchen) {
+      next.voiceAck = true;
+      desk.kitchen = next;
+      desk.earpiece = new EarpieceHub(next, desk.earpiece.voiceName);
+      desk.pass.bind(next, desk.earpiece.plan.assignments);
+    },
+  };
+  const earpiece = {
+    get menu() {
+      return desk.kitchen.menu;
+    },
+    get voiceName() {
+      return desk.earpiece.voiceName;
+    },
+    hear: (role: EarRole, text: string) => desk.hear(role, text),
+    chef: (from: "exec" | "sous", targets: EarRole[] | "all", text: string, at?: number) => desk.earpiece.chef(from, targets, text, at),
+    lineup: (at?: number) => desk.earpiece.lineup(at),
+    snapshot: () => desk.earpiece.snapshot(),
+    plan: desk.earpiece.plan,
+  };
   const app = express();
-  app.set("earpiece", earpiece);
+  app.set("earpiece", desk.earpiece);
+  app.set("desk", desk);
   app.set("trust proxy", true);
   app.use(express.urlencoded({ extended: false }));
   app.use(express.json());
@@ -168,7 +201,7 @@ export function createApp(deps: AppDeps): express.Express {
       return;
     }
     const role = typeof req.params.role === "string" && isEarRole(req.params.role) ? req.params.role : "all";
-    res.type("html").send(renderEarpiece(earpiece, role));
+    res.type("html").send(renderEarpiece(desk.earpiece, role));
   });
 
   app.get("/api/earpiece/state", (req, res) => {
@@ -192,9 +225,8 @@ export function createApp(deps: AppDeps): express.Express {
       res.status(400).json({ error: "Say which station and what they said." });
       return;
     }
-    const result = earpiece.hear(role, text, pass.kitchen.now);
-    if (result.command.type === "ack") pass.kitchen.advanceTo(pass.kitchen.now + 30);
-    res.json({ reply: result.reply, command: result.command.type });
+    const result = desk.hear(role, text);
+    res.json({ reply: result.reply, command: result.command });
   });
 
   app.post("/api/earpiece/chef", (req, res) => {
@@ -226,7 +258,7 @@ export function createApp(deps: AppDeps): express.Express {
       res.status(401).send(renderLocked());
       return;
     }
-    playPeak(earpiece);
+    playPeak(desk.earpiece);
     res.redirect(303, "/earpiece");
   });
 
@@ -248,6 +280,61 @@ export function createApp(deps: AppDeps): express.Express {
     } catch (error) {
       res.status(400).json({ error: error instanceof Error ? error.message : "Call failed." });
     }
+  });
+
+  app.get("/pass", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).send(renderLocked());
+      return;
+    }
+    res.type("html").send(renderPass());
+  });
+
+  app.get("/pass/stream", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).end();
+      return;
+    }
+    res.writeHead(200, {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache",
+      connection: "keep-alive",
+    });
+    const send = () => res.write(`data: ${JSON.stringify(desk.pass.snapshot())}\n\n`);
+    send();
+    const timer = setInterval(send, 1000);
+    req.on("close", () => clearInterval(timer));
+  });
+
+  app.get("/pos", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).send(renderLocked());
+      return;
+    }
+    res.type("html").send(renderPos(desk.kitchen.menu));
+  });
+
+  app.post("/api/pos/orders", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).json({ error: "locked" });
+      return;
+    }
+    try {
+      const order = toastAdapter.parse(req.body);
+      const number = desk.acceptPos(order);
+      res.json({ ok: true, number, simulator: true });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : "Bad order." });
+    }
+  });
+
+  app.post("/api/demo/service", async (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).json({ error: "locked" });
+      return;
+    }
+    const rush = await playServiceRush(desk);
+    res.json({ ok: true, snapshot: rush.snapshot, transcript: rush.transcript });
   });
 
   app.get(["/", "/owner"], (req, res) => {

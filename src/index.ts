@@ -22,8 +22,9 @@ const registry = new SessionRegistry();
 const deps = { env, restaurant, store, sms, model, registry };
 const app = createApp(deps);
 const server = createServer(app);
-attachRelay(server, { ...deps, kitchen: notifier });
-attachEarpiece(server, app.get("earpiece") as EarpieceHub, env);
+const desk = app.get("desk") as { earpiece: EarpieceHub; intake: { accept(order: import("./pos/order.js").CanonicalOrder): void } };
+attachRelay(server, { ...deps, kitchen: notifier, expo: desk.intake });
+attachEarpiece(server, () => (app.get("desk") as { earpiece: EarpieceHub }).earpiece, env);
 
 server.listen(env.port, "0.0.0.0", () => {
   const provider = resolvedProvider(env);
