@@ -60,7 +60,7 @@ One busy train night, 7:00–7:45 PM, Expo.
 - 7:02 PM Fire table 8: one pork belly on konro.
 - 7:03 PM Fire table 8: one ramen on wok.
 - 7:04 PM Fire table 2: one gyoza on fry.
-- 7:04 PM Fire table 2: one Edamame on cold.
+- 7:04 PM Fire table 2: one edamame on cold.
 - 7:05 PM Fire table 10: one soft serve on pastry.
 - 7:06 PM Fire table 7: one date on konro.
 - 7:06 PM Fire table 10: one mochi on pastry.
