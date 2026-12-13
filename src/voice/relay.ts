@@ -29,6 +29,7 @@ type RelayMessage = {
   to?: string;
   connectionType?: string;
   voicePrompt?: string;
+  lang?: string;
   last?: boolean;
   digit?: string;
   utteranceUntilInterrupt?: string;
@@ -98,15 +99,19 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
     if (message.type === "prompt") {
       if (message.last === false) return;
       const text = message.voicePrompt?.trim() ?? "";
-      if (text) await respond(text);
+      if (text) await respond(text, message.lang);
       return;
     }
     if (message.type === "error") console.error("ConversationRelay error", message.description ?? "");
   }
 
-  async function respond(text: string): Promise<void> {
+  async function respond(text: string, detected?: string): Promise<void> {
     const current = session;
     if (!current) return;
+    const switched = current.noteLanguage(text, detected);
+    if (switched && socket.readyState === socket.OPEN) {
+      socket.send(JSON.stringify({ type: "language", ttsLanguage: switched === "es" ? "es-US" : "en-US" }));
+    }
     const mine = ++generation;
     const speaker = new TwilioSpeaker((payload) => {
       if (mine !== generation || socket.readyState !== socket.OPEN) return;

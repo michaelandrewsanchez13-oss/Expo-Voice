@@ -7,6 +7,7 @@ import { LocalDialogue, type DialogueHost } from "./localDialogue.js";
 import type { ModelState, ToolModel, ToolTrace } from "./llm.js";
 import type { KitchenNotifier } from "../ordering/kitchen.js";
 import type { CanonicalOrder } from "../pos/order.js";
+import { nextCallLanguage, type CallLanguage } from "../voice/language.js";
 import { executeTool, type ToolContext } from "./tools.js";
 
 const RANK: Record<Outcome, number> = {
@@ -50,6 +51,7 @@ export class CallSession implements DialogueHost {
   readonly now: Date;
   readonly callSid: string;
   pendingHandoff: Handoff | null = null;
+  callLanguage: CallLanguage = "en";
   readonly toolTrace: ToolTrace[] = [];
   readonly call: CallLog;
   private readonly store: Store;
@@ -106,6 +108,13 @@ export class CallSession implements DialogueHost {
 
   setHandoff(handoff: Handoff | null): void {
     this.pendingHandoff = handoff;
+  }
+
+  noteLanguage(text: string, detected?: string): CallLanguage | null {
+    const next = nextCallLanguage(text, this.callLanguage, detected);
+    if (next === this.callLanguage) return null;
+    this.callLanguage = next;
+    return next;
   }
 
   async callTool(name: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {

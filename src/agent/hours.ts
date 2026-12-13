@@ -1,6 +1,29 @@
 import { WEEKDAY_NAMES, formatSpokenTime, type Weekday } from "../datetime.js";
 import type { Restaurant, ServiceWindow } from "../restaurant.js";
 
+const DAY_ES: Record<Weekday, string> = {
+  monday: "lunes",
+  tuesday: "martes",
+  wednesday: "miércoles",
+  thursday: "jueves",
+  friday: "viernes",
+  saturday: "sábado",
+  sunday: "domingo",
+};
+
+const SERVICE_ES: Record<ServiceWindow["service"], string> = {
+  dinner: "la cena",
+  lunch: "la comida",
+  brunch: "el brunch",
+};
+
+export function speakDayHoursEs(restaurant: Restaurant, day: Weekday): string {
+  const windows = restaurant.hours[day];
+  if (!windows.length) return `El ${DAY_ES[day]} estamos cerrados.`;
+  const when = windows.map((window) => `${SERVICE_ES[window.service]} de ${formatSpokenTime(window.open)} a ${formatSpokenTime(window.close)}`).join(" y ");
+  return `El ${DAY_ES[day]} abrimos para ${when}.`;
+}
+
 export function speakDayHours(restaurant: Restaurant, day: Weekday): string {
   const windows = restaurant.hours[day];
   const label = capitalize(day);

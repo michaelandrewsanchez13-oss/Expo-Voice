@@ -4,8 +4,24 @@ import { serviceAreaMatch, type Restaurant } from "../restaurant.js";
 
 const WEEKDAYS: Weekday[] = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
+const WEEKDAY_ES: Record<string, Weekday> = {
+  lunes: "monday",
+  martes: "tuesday",
+  miercoles: "wednesday",
+  miércoles: "wednesday",
+  jueves: "thursday",
+  viernes: "friday",
+  sabado: "saturday",
+  sábado: "saturday",
+  domingo: "sunday",
+};
+
 export function mentionedWeekday(text: string): Weekday | null {
   const lower = text.toLowerCase();
+  const folded = lower.normalize("NFD").replace(/\p{M}/gu, "");
+  for (const [name, day] of Object.entries(WEEKDAY_ES)) {
+    if (new RegExp(`\\b${name.normalize("NFD").replace(/\p{M}/gu, "")}\\b`).test(folded)) return day;
+  }
   return WEEKDAYS.find((day) => new RegExp(`\\b${day}\\b`).test(lower)) ?? null;
 }
 
@@ -17,7 +33,7 @@ export function isTransferRequest(text: string): boolean {
 
 export function isYes(text: string): boolean {
   const trimmed = text.trim().toLowerCase();
-  if (/^(yes|yeah|yep|yup|sure|ok|okay|correct|confirm|go ahead|book it|do it|that's right|that is right|sounds good)\b/.test(trimmed)) {
+  if (/^(yes|yeah|yep|yup|sure|ok|okay|correct|confirm|go ahead|book it|do it|that's right|that is right|sounds good|si|sí|claro|adelante)\b/.test(trimmed)) {
     return true;
   }
   return /\b(yes, please|please book|go ahead and book|have the owner text)\b/.test(trimmed);
@@ -28,11 +44,11 @@ export function isNo(text: string): boolean {
 }
 
 export function isGoodbye(text: string): boolean {
-  return /^(bye|goodbye|that's all|that is all|nothing else|no thanks|i'm good|im good)\b/i.test(text.trim());
+  return /^(bye|goodbye|that's all|that is all|nothing else|no thanks|i'm good|im good|adios|adiós|hasta luego)\b/i.test(text.trim());
 }
 
 export function mentionsHours(text: string): boolean {
-  return /\b(hours|open|opened|close|closed|closing)\b/i.test(text);
+  return /\b(hours|open|opened|close|closed|closing|horario|abren|cierran|abierto)\b/i.test(text);
 }
 
 export function mentionsParking(text: string): boolean {

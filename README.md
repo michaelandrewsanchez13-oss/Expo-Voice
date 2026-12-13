@@ -157,7 +157,13 @@ One ear stays open. Expo does not replace a spoken "hot" or the person beside yo
 
 ### Why one ConversationRelay session per earpiece
 
-A conference announcement is one-way, and a conference coach channel is a whisper into one leg, not a place to parse "heard" or "eighty-six karaage." Raw Media Streams would make this app run its own speech-to-text and text-to-speech. ConversationRelay already does both, with barge-in, and it starts speaking as soon as we send a `text` token. One session per phone means konro never hears cold's fires. All-hands is the same sentence sent to each open session. The default voice is female, Google `en-US-Neural2-F`, set with `EXPO_TTS_VOICE`.
+A conference announcement is one-way, and a conference coach channel is a whisper into one leg, not a place to parse "heard" or "eighty-six karaage." Raw Media Streams would make this app run its own speech-to-text and text-to-speech. ConversationRelay already does both, with barge-in, and it starts speaking as soon as we send a `text` token. One session per phone means konro never hears cold's fires. All-hands is the same sentence, spoken in that station's language. Konro and the bar are Spanish in `restaurants/charcoal-bar.yaml` (`language: es`). The pass screen stays English. Dish names stay as the kitchen says them (`wagyu`, `tsukune`). Allergies are translated (`sésamo`, `pescado`).
+
+Elena starts in English. If the caller speaks Spanish or asks for it, the phone session switches with a ConversationRelay `language` message (`ttsLanguage` `es-US`). Speech recognition stays on `multi` so a later "English, please" can switch back.
+
+## ElevenLabs
+
+Set `EXPO_TTS_PROVIDER=ElevenLabs` and the voice ids `ELENA_VOICE_EN`, `ELENA_VOICE_ES`, `EXPO_TTS_VOICE`, and `EXPO_VOICE_ES`. The app appends `-v4` when you paste a bare id. You do not create an ElevenLabs account and you do not put an ElevenLabs API key in `.env`. Twilio ConversationRelay calls ElevenLabs for you. The [ConversationRelay TwiML reference](https://www.twilio.com/docs/voice/twiml/connect/conversationrelay) takes `ttsProvider="ElevenLabs"` and a voice id, and the [voice guide](https://www.twilio.com/docs/voice/conversationrelay/voice-configuration) is how you pick that id. Voice minutes are billed on the Twilio account, separate from the Conversation Relay per-minute charge ([Twilio conversational AI pricing](https://www.twilio.com/en-us/products/conversational-ai/pricing)). Leave the ids blank, or set `EXPO_TTS_PROVIDER=Google`, and Expo uses Google Neural2 instead.
 
 ```mermaid
 flowchart LR

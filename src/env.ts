@@ -23,6 +23,11 @@ export type Env = {
   demoRoutes: boolean;
   kitchenWebhookUrl: string | null;
   kitchenSmsNumber: string | null;
+  expoTtsProvider: "ElevenLabs" | "Google";
+  elenaVoiceEn: string | null;
+  elenaVoiceEs: string | null;
+  expoVoiceEn: string | null;
+  expoVoiceEs: string | null;
 };
 
 function blank(value: string | undefined): string | null {
@@ -62,6 +67,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     demoRoutes: flag(source.DEMO_ROUTES, true),
     kitchenWebhookUrl: blank(source.KITCHEN_WEBHOOK_URL),
     kitchenSmsNumber: kitchenSms ? normalizePhone(kitchenSms) : null,
+    expoTtsProvider: (blank(source.EXPO_TTS_PROVIDER) ?? "ElevenLabs").toLowerCase() === "google" ? "Google" : "ElevenLabs",
+    elenaVoiceEn: blank(source.ELENA_VOICE_EN),
+    elenaVoiceEs: blank(source.ELENA_VOICE_ES),
+    expoVoiceEn: blank(source.EXPO_TTS_VOICE),
+    expoVoiceEs: blank(source.EXPO_VOICE_ES),
   };
 }
 

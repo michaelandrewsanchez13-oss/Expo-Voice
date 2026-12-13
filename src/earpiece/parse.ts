@@ -17,6 +17,17 @@ const NUMBERS: Record<string, number> = {
   eight: 8,
   nine: 9,
   ten: 10,
+  un: 1,
+  uno: 1,
+  dos: 2,
+  tres: 3,
+  cuatro: 4,
+  cinco: 5,
+  seis: 6,
+  siete: 7,
+  ocho: 8,
+  nueve: 9,
+  diez: 10,
 };
 
 export function parseCook(text: string): CookCommand {
@@ -38,6 +49,14 @@ export function parseCook(text: string): CookCommand {
   const need = lower.match(/^need\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+minutes?(?:\s+on)?(?:\s+table\s+([a-z0-9]+))?/);
   if (need?.[1]) return { type: "extend", minutes: wordNumber(need[1]), table: need[2] };
 
+  const spanishNeed = lower.match(/^necesito\s+(\d+|un|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+minutos?(?:\s+en)?(?:\s+la)?(?:\s+mesa\s+([a-z0-9]+))?/);
+  if (spanishNeed?.[1]) return { type: "extend", minutes: wordNumber(spanishNeed[1]), table: spanishNeed[2] };
+  const spanishRefire = lower.match(/^repite\s+(?:mesa\s+)?([a-z0-9]+)\s*(.*)$/);
+  if (spanishRefire?.[1]) return { type: "refire", table: spanishRefire[1], item: spanishRefire[2]?.trim() || undefined };
+  const spanish86 = lower.match(/^(?:ochenta y seis|ochenta y seis)\s+(.+)$/);
+  if (spanish86?.[1]) return { type: "86", item: spanish86[1].trim() };
+  if (/^(oido|oído|escuchado|entendido)\b/.test(lower)) return { type: "ack" };
+  if (/^atras\b|^atrás\b/.test(lower)) return { type: "behind" };
   if (/^(heard|copy|copied|yes chef|got it|heard that)\b/.test(lower)) {
     const detail = lower.replace(/^(heard|copy|copied|yes chef|got it|heard that)[, ]*/, "").trim();
     return { type: "ack", detail: detail || undefined };

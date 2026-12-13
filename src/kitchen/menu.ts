@@ -9,6 +9,7 @@ const stationSchema = z.object({
   name: z.string(),
   capacity: z.number().int().positive(),
   unit: z.string(),
+  language: z.enum(["en", "es"]).default("en"),
 });
 
 const itemSchema = z.object({

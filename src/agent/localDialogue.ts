@@ -27,7 +27,7 @@ import {
   readyToBook,
   timeFromUtterance,
 } from "./extract.js";
-import { speakDayHours, speakWeekHours } from "./hours.js";
+import { speakDayHours, speakDayHoursEs, speakWeekHours } from "./hours.js";
 import { speakMenu } from "./menu.js";
 import { catalogFrom } from "../ordering/model.js";
 import { utteranceHasItem } from "../ordering/parse.js";
@@ -38,6 +38,8 @@ export type DialogueHost = {
   now: Date;
   pendingHandoff: Handoff | null;
   allergyNotes: string[];
+  callLanguage: "en" | "es";
+  noteLanguage: (text: string, detected?: string) => void;
   callTool: (name: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
   setHandoff: (handoff: Handoff | null) => void;
 };
@@ -96,6 +98,7 @@ export class LocalDialogue {
 
   async handle(text: string): Promise<{ text: string; streamed: boolean }> {
     const trimmed = text.trim();
+    this.host.noteLanguage(trimmed);
     if (isTransferRequest(trimmed) || trimmed === "0") {
       return { text: await this.transfer(trimmed), streamed: false };
     }
@@ -116,6 +119,12 @@ export class LocalDialogue {
   }
 
   private async idleTurn(text: string): Promise<string> {
+    const folded = text
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase();
+    if (/\b(speak spanish|in spanish|en espanol|habla espanol)\b/.test(folded)) return "Claro. Sigo en español.";
+    if (/\b(speak english|in english|en ingles|habla ingles)\b/.test(folded)) return "Of course. I'll continue in English.";
     if (/\btake a message\b/i.test(text)) {
       this.mode = "message";
       this.expecting = "message_body";
@@ -124,7 +133,9 @@ export class LocalDialogue {
     }
     if (isGoodbye(text)) {
       this.host.setHandoff({ reasonCode: "goodbye", reason: "Caller said goodbye" });
-      return `Thanks for calling ${this.host.restaurant.name}. Have a good evening.`;
+      return this.host.callLanguage === "es"
+        ? `Gracias por llamar a ${this.host.restaurant.name}. Buenas noches.`
+        : `Thanks for calling ${this.host.restaurant.name}. Have a good evening.`;
     }
     if (this.shouldStartOrder(text)) {
       this.mode = "order";
@@ -150,7 +161,9 @@ export class LocalDialogue {
     }
     this.misses += 1;
     if (this.misses >= 2) {
-      return "I'm not sure I caught that. I can transfer you to the host stand, or take a message.";
+      return this.host.callLanguage === "es"
+        ? "No estoy segura. Puedo pasarte al host, o tomar un recado."
+        : "I'm not sure I caught that. I can transfer you to the host stand, or take a message.";
     }
     if (this.host.restaurant.ordering?.enabled) {
       return this.host.restaurant.ordering.mode === "dining"
@@ -177,7 +190,8 @@ export class LocalDialogue {
     const bits: string[] = [];
     if (mentionsHours(text)) {
       const day = mentionedWeekday(text);
-      bits.push(day ? speakDayHours(this.host.restaurant, day) : speakWeekHours(this.host.restaurant));
+      if (this.host.callLanguage === "es") bits.push(day ? speakDayHoursEs(this.host.restaurant, day) : "Dime el día y te digo el horario.");
+      else bits.push(day ? speakDayHours(this.host.restaurant, day) : speakWeekHours(this.host.restaurant));
     }
     if (mentionsLocation(text)) bits.push(`We're at ${this.host.restaurant.spokenAddress}.`);
     if (mentionsParking(text)) bits.push(this.host.restaurant.parking);

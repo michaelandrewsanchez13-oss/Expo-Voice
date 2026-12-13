@@ -6,7 +6,7 @@ Expo Voice is one Node process. Twilio owns the audio. This process owns the con
 
 | Piece | Role |
 | --- | --- |
-| `POST /voice` | Returns ConversationRelay TwiML. Google Neural2 voice, Deepgram transcription, barge-in on, press 0 detected. |
+| `POST /voice` | Returns ConversationRelay TwiML. English TTS at the start, Spanish declared beside it, Deepgram `multi` so a Spanish caller can be detected, barge-in on, press 0 detected. ElevenLabs when voice ids are set, otherwise Google. |
 | `WebSocket /voice/relay` | `setup` opens a call log. A `prompt` with `last: true` is one caller turn. `interrupt` keeps only the words the caller heard. `text` tokens go back with `interruptible` and `preemptible`. |
 | `POST /voice/relay-action` | ConversationRelay posts `HandoffData` here. A live-agent handoff returns `<Dial>` to `HUMAN_TRANSFER_NUMBER`. Anything else hangs up. |
 | Restaurant YAML | Hours, menu, allergens, service area, seating cap, scoring. Loaded at startup. |
@@ -57,7 +57,7 @@ Each cook's phone is its own ConversationRelay session on `POST /earpiece/voice`
 
 One session per person is the targeting mechanism. A conference announcement cannot carry the cook's answer. A raw media stream would mean a separate speech stack. ConversationRelay already returns a finished `prompt` and plays `text` tokens, so the expediter stays the thing that decides the words.
 
-The browser board at `/earpiece` is the same hub with speech synthesis and a text box. Outbound `calls.create` is used only when Twilio credentials are set. The voice is Google `en-US-Neural2-F` unless `EXPO_TTS_VOICE` overrides it. One earbud: the other ear stays open.
+The browser board at `/earpiece` is the same hub with speech synthesis and a text box. Outbound `calls.create` is used only when Twilio credentials are set. Each station has `language: en` or `language: es` in the kitchen file. Expo translates that station's ticket callouts and leaves the pass screen in English. TTS is ElevenLabs through ConversationRelay when `ELENA_VOICE_EN`, `ELENA_VOICE_ES`, `EXPO_TTS_VOICE`, and `EXPO_VOICE_ES` are set. No ElevenLabs API key is stored here. Twilio bills the voice. Google Neural2 is the fallback. A `language` WebSocket message switches Elena's TTS when the caller speaks Spanish or asks for it. One earbud: the other ear stays open.
 
 ```mermaid
 flowchart LR

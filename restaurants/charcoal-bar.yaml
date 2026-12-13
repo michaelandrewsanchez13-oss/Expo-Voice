@@ -22,12 +22,12 @@ voice:
   gender: female
   name: charcoal-pass
 stations:
-  - { id: konro, name: Konro, capacity: 14, unit: sticks }
-  - { id: fry, name: Fry, capacity: 2, unit: baskets }
-  - { id: wok, name: Wok, capacity: 2, unit: burners }
-  - { id: cold, name: Cold, capacity: 1, unit: cook }
-  - { id: pastry, name: Pastry, capacity: 1, unit: hands }
-  - { id: bar, name: Bar, capacity: 3, unit: pours }
+  - { id: konro, name: Konro, capacity: 14, unit: sticks, language: es }
+  - { id: fry, name: Fry, capacity: 2, unit: baskets, language: en }
+  - { id: wok, name: Wok, capacity: 2, unit: burners, language: en }
+  - { id: cold, name: Cold, capacity: 1, unit: cook, language: en }
+  - { id: pastry, name: Pastry, capacity: 1, unit: hands, language: en }
+  - { id: bar, name: Bar, capacity: 3, unit: pours, language: es }
 items:
   - { id: wagyu, name: Wagyu, call: wagyu, price: 16, station: konro, course: skewer, cookSeconds: 360, plateSeconds: 25, onHand: 22, note: "salt, wasabi" }
   - { id: chicken-thigh, name: Chicken thigh, call: chicken, price: 8, station: konro, course: skewer, cookSeconds: 420, plateSeconds: 20, onHand: 48, note: "house tare" }

@@ -34,7 +34,9 @@ With `npm start` already up, run `npm run demo:service` before you roll, or do i
 
 Open `/pass` on the TV. Table 8 is Elena's phone order: two wagyu, and the cucumber in red for sesame. Table 4 and table 12 are the Toast simulator, labeled POS. Table 15 is a walk-in. The header shows open tickets, the average, and the late count. The bottom rail is what has reached the pass.
 
-Say: "Same menu. Phone and POS. Expo fires each plate to the cook who owns it."
+Say: "Same menu. Phone and POS. Expo fires each plate to the cook who owns it. Konro hears it in Spanish. The pass screen stays in English."
+
+If the caller on the live line says "¿Habla español?", Elena switches. That is a ConversationRelay language change, not a second phone number.
 
 ## 1:30–2:10 — the ears
 

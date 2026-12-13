@@ -1,21 +1,37 @@
+import type { Env } from "../env.js";
 import type { Restaurant } from "../restaurant.js";
 import type { Handoff } from "../types.js";
+import { elenaVoices, type TtsProviderName, type TtsVoice } from "./voices.js";
 
 export function buildConversationRelayTwiml(input: {
   restaurant: Restaurant;
   wsUrl: string;
   actionUrl: string;
+  env?: Env;
 }): string {
   const voice = input.restaurant.voice;
-  const hints = [input.restaurant.name, input.restaurant.city, "El Paseo", ...input.restaurant.menu.map((item) => item.name)].join(", ");
+  const pair = input.env ? elenaVoices(input.env) : null;
+  const english: TtsVoice =
+    pair?.en.provider === "ElevenLabs"
+      ? pair.en
+      : { provider: (voice.ttsProvider === "ElevenLabs" ? "ElevenLabs" : "Google") as TtsProviderName, voice: voice.voice, code: "en-US" };
+  const spanish = pair?.es ?? { provider: "Google", voice: "es-US-Neural2-A", code: "es-US" as const };
+  const hints = [input.restaurant.name, input.restaurant.city, "El Paseo", "español", "spanish", ...input.restaurant.menu.map((item) => item.name)].join(", ");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Connect action="${escapeXml(input.actionUrl)}">
-    <ConversationRelay url="${escapeXml(input.wsUrl)}" welcomeGreeting="${escapeXml(input.restaurant.greeting)}" language="${escapeXml(voice.language)}" ttsProvider="${escapeXml(voice.ttsProvider)}" voice="${escapeXml(voice.voice)}" transcriptionProvider="${escapeXml(voice.transcriptionProvider)}" speechModel="${escapeXml(voice.speechModel)}" interruptible="${escapeXml(voice.interruptible)}" hints="${escapeXml(hints)}" dtmfDetection="true" applicationReconnect="true">
+    <ConversationRelay url="${escapeXml(input.wsUrl)}" welcomeGreeting="${escapeXml(input.restaurant.greeting)}" ttsLanguage="en-US" transcriptionLanguage="multi" ttsProvider="${escapeXml(english.provider)}" voice="${escapeXml(english.voice)}" transcriptionProvider="Deepgram" speechModel="nova-3-general" interruptible="${escapeXml(voice.interruptible)}" hints="${escapeXml(hints)}" dtmfDetection="true" applicationReconnect="true">
+      ${languageNoun(english, "en-US,es-US")}
+      ${languageNoun(spanish, "mesa, alergia, reserva, horario")}
       <Parameter name="restaurantId" value="${escapeXml(input.restaurant.id)}" />
     </ConversationRelay>
   </Connect>
 </Response>`;
+}
+
+function languageNoun(voice: Pick<TtsVoice, "provider" | "voice"> & { code?: string }, hints: string, code?: string): string {
+  const lang = code ?? voice.code ?? "en-US";
+  return `<Language code="${escapeXml(lang)}" ttsProvider="${escapeXml(voice.provider)}" voice="${escapeXml(voice.voice)}" transcriptionProvider="Deepgram" speechModel="nova-3-general" hints="${escapeXml(hints)}" />`;
 }
 
 export function buildHandoffTwiml(handoff: Handoff | null, callerId?: string): string {

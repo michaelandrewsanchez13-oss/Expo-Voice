@@ -3,6 +3,7 @@ import type { StationId } from "../kitchen/menu.js";
 import { Pacer, type PacePriority } from "./pace.js";
 import { parseCook, type CookCommand } from "./parse.js";
 import { COOK_ROLES, EAR_ROLES, audience, isCookRole, isEarRole, type CookRole, type EarRole } from "./roles.js";
+import { toSpanishKitchen } from "./spanish.js";
 
 export type EarLine = { at: number; text: string; kind: string };
 
@@ -67,7 +68,7 @@ export class EarpieceHub {
   ingest(event: PassEvent): void {
     const roles = earsFor(event);
     const priority: PacePriority = event.level === "fire" || event.level === "pickup" ? "routine" : "urgent";
-    for (const role of roles) this.pacer.push(role, event.text, priority);
+    for (const role of roles) this.queue(role, event.text, priority);
     if (event.level === "allergy" && event.table) {
       for (const station of event.stations) {
         if (!isCookRole(station)) continue;
@@ -95,8 +96,18 @@ export class EarpieceHub {
   }
 
   announce(text: string, at = this.now): void {
-    for (const role of EAR_ROLES) this.pacer.push(role, text, "urgent");
+    for (const role of EAR_ROLES) this.queue(role, text, "urgent");
     this.flush(at);
+  }
+
+  languageFor(role: EarRole): "en" | "es" {
+    if (!isCookRole(role)) return "en";
+    const station = this.kitchen.menu.stations.find((entry) => entry.id === role);
+    return station?.language === "es" ? "es" : "en";
+  }
+
+  private queue(role: EarRole, text: string, priority: PacePriority): void {
+    this.pacer.push(role, this.languageFor(role) === "es" ? toSpanishKitchen(text) : text, priority);
   }
 
   lineup(at = this.now): void {
@@ -116,14 +127,14 @@ export class EarpieceHub {
       if (open.acked) continue;
       if (!open.repeated && now - open.at >= REPEAT_AT) {
         open.repeated = true;
-        this.pacer.push(open.station, `Again. ALLERGY table ${open.table}. Answer back.`, "urgent");
-        this.pacer.push("sous", `${label(open.station)} has not answered table ${open.table}.`, "urgent");
+        this.queue(open.station, `Again. ALLERGY table ${open.table}. Answer back.`, "urgent");
+        this.queue("sous", `${label(open.station)} has not answered table ${open.table}.`, "urgent");
       }
       if (!open.escalated && now - open.at >= ESCALATE_AT) {
         open.escalated = true;
         this.escalations += 1;
-        this.pacer.push("sous", `Sous, ${open.station} has not answered the allergy on table ${open.table}.`, "urgent");
-        this.pacer.push("exec", `Chef, allergy on table ${open.table} is still open at ${open.station}.`, "urgent");
+        this.queue("sous", `Sous, ${open.station} has not answered the allergy on table ${open.table}.`, "urgent");
+        this.queue("exec", `Chef, allergy on table ${open.table} is still open at ${open.station}.`, "urgent");
         this.replies.push({ at: now + 10, role: "sous", text: "heard" });
       }
     }

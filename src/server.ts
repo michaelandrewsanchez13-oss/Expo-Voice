@@ -23,6 +23,7 @@ import { playServiceRush } from "./demo/rush.js";
 import { planNight, runNight } from "./kitchen/simulate.js";
 import { renderKitchen } from "./kitchen/view.js";
 import { buildConversationRelayTwiml, buildHandoffTwiml, parseHandoff } from "./voice/twiml.js";
+import { expoVoices } from "./voice/voices.js";
 
 export type AppDeps = {
   env: Env;
@@ -107,6 +108,7 @@ export function createApp(deps: AppDeps): express.Express {
       restaurant: deps.restaurant,
       wsUrl: `${base.replace(/^http/, "ws")}/voice/relay`,
       actionUrl: `${base}/voice/relay-action`,
+      env: deps.env,
     });
     res.type("text/xml").send(xml);
   });
@@ -181,12 +183,17 @@ export function createApp(deps: AppDeps): express.Express {
       return;
     }
     const station = stationQuery(req.query.station);
+    const voices = expoVoices(deps.env);
+    const stationLanguage = station ? desk.kitchen.menu.stations.find((entry) => entry.id === station)?.language : undefined;
+    const spanish = stationLanguage === "es";
     res.type("text/xml").send(
       buildEarpieceTwiml({
         wsUrl: `${base.replace(/^http/, "ws")}/earpiece/relay`,
         actionUrl: `${base}/earpiece/voice-done`,
         station,
-        voice: earpiece.voiceName,
+        voice: voices.en.voice,
+        language: spanish ? "es" : "en",
+        tts: spanish ? voices.es : voices.en,
       }),
     );
   });
