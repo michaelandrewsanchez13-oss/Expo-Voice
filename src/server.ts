@@ -40,9 +40,11 @@ export function createApp(deps: AppDeps): express.Express {
   const desk = deps.kitchen ? new ServiceDesk() : new ServiceDesk();
   if (deps.kitchen) {
     deps.kitchen.voiceAck = true;
+    deps.kitchen.chefReleaseRequired = true;
     desk.kitchen = deps.kitchen;
     desk.earpiece = new EarpieceHub(deps.kitchen, process.env.EXPO_TTS_VOICE?.trim() || "en-US-Neural2-F");
     desk.pass.bind(deps.kitchen, desk.earpiece.plan.assignments);
+    desk.intel.bind(deps.kitchen, desk.earpiece, () => desk.pass.tickets());
   }
   const pass = {
     get kitchen() {
@@ -50,9 +52,11 @@ export function createApp(deps: AppDeps): express.Express {
     },
     set kitchen(next: Kitchen) {
       next.voiceAck = true;
+      next.chefReleaseRequired = true;
       desk.kitchen = next;
       desk.earpiece = new EarpieceHub(next, desk.earpiece.voiceName);
       desk.pass.bind(next, desk.earpiece.plan.assignments);
+      desk.intel.bind(next, desk.earpiece, () => desk.pass.tickets());
     },
   };
   const earpiece = {
@@ -247,8 +251,9 @@ export function createApp(deps: AppDeps): express.Express {
       res.status(400).json({ error: "Type the note first." });
       return;
     }
-    earpiece.chef("exec", picked.length ? picked : "all", text, pass.kitchen.now);
-    res.json({ ok: true });
+    const spoken = desk.hear("exec", text);
+    if (spoken.command === "note" && picked.length) desk.earpiece.chef("exec", picked, text, pass.kitchen.now);
+    res.json({ ok: true, reply: spoken.reply, command: spoken.command });
   });
 
   app.post("/api/earpiece/lineup", (req, res) => {
@@ -361,6 +366,44 @@ export function createApp(deps: AppDeps): express.Express {
       return;
     }
     res.json({ ok: true, stations: desk.hold(table, text) });
+  });
+
+  app.post("/api/kitchen/command", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).json({ error: "locked" });
+      return;
+    }
+    const text = String(req.body?.text ?? "").trim();
+    if (!text) {
+      res.status(400).json({ error: "Need a command." });
+      return;
+    }
+    res.json(desk.command("chef", text));
+  });
+
+  app.get("/api/kitchen/report", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).json({ error: "locked" });
+      return;
+    }
+    res.json(desk.intel.report());
+  });
+
+  app.post("/api/kitchen/interrupt", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).json({ error: "locked" });
+      return;
+    }
+    desk.intel.interrupt();
+    res.json({ ok: true, interrupted: true });
+  });
+
+  app.post("/api/kitchen/recover", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).json({ error: "locked" });
+      return;
+    }
+    res.json(desk.intel.recover());
   });
 
   app.post("/api/demo/service", async (req, res) => {

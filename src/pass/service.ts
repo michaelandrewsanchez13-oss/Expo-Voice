@@ -1,6 +1,7 @@
 import { EarpieceHub } from "../earpiece/hub.js";
 import { isCookRole, type EarRole } from "../earpiece/roles.js";
 import { Kitchen } from "../kitchen/engine.js";
+import { KitchenIntel, parseChef, type Actor } from "../kitchen/intel.js";
 import { loadCharcoalMenu, type StationId } from "../kitchen/menu.js";
 import type { CanonicalOrder } from "../pos/order.js";
 
@@ -27,6 +28,8 @@ export type TicketView = {
   holding: string | null;
   courses: string;
   pickup: string | null;
+  held: boolean;
+  allergyGate: string | null;
   items: ItemView[];
 };
 
@@ -34,7 +37,7 @@ const GOAL_SECONDS = 15 * 60;
 
 export class PassService {
   private seq = 140;
-  private readonly tickets: Array<{ id: string; number: number; table: string; source: CanonicalOrder["source"]; openedAt: number; plateIds: string[]; pickup: string | null }> = [];
+  private readonly ticketsStore: Array<{ id: string; number: number; table: string; source: CanonicalOrder["source"]; openedAt: number; plateIds: string[]; pickup: string | null }> = [];
   private readonly heard = new Set<string>();
 
   constructor(private kitchen: Kitchen, private cooks: Record<string, string>) {}
@@ -42,7 +45,7 @@ export class PassService {
   bind(kitchen: Kitchen, cooks: Record<string, string>): void {
     this.kitchen = kitchen;
     this.cooks = cooks;
-    this.tickets.length = 0;
+    this.ticketsStore.length = 0;
     this.heard.clear();
   }
 
@@ -69,7 +72,7 @@ export class PassService {
       items: known,
     });
     const created = this.kitchen.plates.filter((plate) => !before.has(plate.id));
-    this.tickets.push({
+    this.ticketsStore.push({
       id,
       number,
       table: order.table,
@@ -87,9 +90,13 @@ export class PassService {
     }
   }
 
+  tickets(): Array<{ id: string; number: number; table: string; source: CanonicalOrder["source"]; plateIds: string[] }> {
+    return this.ticketsStore.map((ticket) => ({ id: ticket.id, number: ticket.number, table: ticket.table, source: ticket.source, plateIds: ticket.plateIds }));
+  }
+
   snapshot(now = Date.now()) {
     const goal = this.kitchen.menu.service.goalSeconds || GOAL_SECONDS;
-    const cards = this.tickets
+    const cards = this.ticketsStore
       .map((ticket) => this.card(ticket, now, goal))
       .filter((card) => card.items.some((item) => item.status !== "sent" && item.status !== "86"));
     const elapsed = cards.map((card) => card.elapsedSeconds);
@@ -127,9 +134,11 @@ export class PassService {
       elapsedSeconds,
       late,
       tone: elapsedSeconds >= goal ? "red" : elapsedSeconds >= goal * 0.7 ? "amber" : "green",
-      holding: holder ? `${holder.cook} on ${holder.station}` : null,
+      holding: this.kitchen.heldTables.has(ticket.table) ? `Chef hold on table ${ticket.table}` : holder ? `${holder.cook} on ${holder.station}` : null,
       courses: courseSummary(items),
       pickup: ticket.pickup,
+      held: this.kitchen.heldTables.has(ticket.table),
+      allergyGate: allergyGate(items, this.kitchen),
       items,
     };
   }
@@ -178,50 +187,111 @@ function rank(status: ItemView["status"]): number {
   return { queued: 0, fired: 1, heard: 2, cooking: 3, ready: 4, sent: 5, "86": 6 }[status];
 }
 
+function allergyGate(items: ItemView[], kitchen: Kitchen): string | null {
+  const allergy = items.find((item) => item.allergy && item.status !== "sent" && item.status !== "86");
+  if (!allergy) return null;
+  const plate = kitchen.plates.find((entry) => entry.id === allergy.id);
+  if (!plate?.allergy) return null;
+  if (!plate.acked) return "Waiting on station receipt";
+  if (!plate.chefVerified) return "Waiting on chef verification";
+  return "Chef verified";
+}
+
 export class ServiceDesk {
   kitchen: Kitchen;
   earpiece: EarpieceHub;
   pass: PassService;
-  readonly intake = { accept: (order: CanonicalOrder) => this.pass.accept(order) };
+  intel: KitchenIntel;
+  readonly intake = { accept: (order: CanonicalOrder) => this.acceptPos(order) };
   private clock: ReturnType<typeof setInterval> | null = null;
 
   constructor(voice = process.env.EXPO_TTS_VOICE?.trim() || "en-US-Neural2-F", menuFile = DEMO_MENU) {
     this.kitchen = new Kitchen(loadCharcoalMenu(menuFile), "expo");
     this.kitchen.voiceAck = true;
+    this.kitchen.chefReleaseRequired = true;
     this.earpiece = new EarpieceHub(this.kitchen, voice, demoPlan());
     this.pass = new PassService(this.kitchen, this.earpiece.plan.assignments);
+    this.intel = new KitchenIntel(this.kitchen, this.earpiece, () => this.pass.tickets());
+    this.wire();
   }
 
   reset(): void {
     const voice = this.earpiece.voiceName;
     this.kitchen = new Kitchen(loadCharcoalMenu(DEMO_MENU), "expo");
     this.kitchen.voiceAck = true;
+    this.kitchen.chefReleaseRequired = true;
     this.earpiece = new EarpieceHub(this.kitchen, voice, demoPlan());
     this.pass.bind(this.kitchen, this.earpiece.plan.assignments);
+    this.intel.bind(this.kitchen, this.earpiece, () => this.pass.tickets());
+    this.wire();
+  }
+
+  tickets() {
+    return this.pass.tickets();
   }
 
   clearCourse(table: string, course: string): number {
-    return this.kitchen.clearCourse(table, course);
+    const cleared = this.kitchen.clearCourse(table, course);
+    this.intel.events.push({
+      event_id: `evt-clear-${this.kitchen.now}`,
+      event_type: "course_completed",
+      ticket_id: null,
+      table_id: table,
+      station_id: null,
+      actor: "chef",
+      timestamp: this.kitchen.now,
+      previous_state: course,
+      new_state: "cleared",
+      simulated: true,
+    });
+    return cleared;
   }
 
   hold(table: string, text: string): string[] {
-    return this.earpiece.holdTable(table, text, this.kitchen.now);
+    return this.intel.command("chef", text.startsWith("Hold") ? text : `Hold table ${table}, still on apps.`).stations ?? [];
+  }
+
+  command(actor: Actor, text: string) {
+    return this.intel.command(actor, text);
   }
 
   acceptPos(order: CanonicalOrder): number {
-    return this.pass.accept(order);
+    const before = new Set(this.pass.tickets().map((ticket) => ticket.id));
+    const number = this.pass.accept(order);
+    const created = this.pass.tickets().find((ticket) => !before.has(ticket.id));
+    if (created) this.intel.noteTicket(created);
+    return number;
   }
 
   hear(role: EarRole, text: string): { reply: string; command: string } {
+    if (role === "exec" || role === "sous") {
+      const intent = parseChef(text);
+      if (intent.type !== "unknown") {
+        const result = this.intel.command(role === "exec" ? "chef" : "sous", text);
+        return { reply: result.spoken, command: result.intent };
+      }
+      this.earpiece.chef(role, "all", text, this.kitchen.now);
+      return { reply: "Sent to the line.", command: "note" };
+    }
     const result = this.earpiece.hear(role, text, this.kitchen.now);
     if (isCookRole(role)) this.pass.markHeard(role);
-    if (result.command.type === "ack") this.advance(15);
+    if (result.command.type === "ack") {
+      this.intel.acknowledge(role, this.kitchen.now);
+      this.advance(15);
+    }
     return { reply: result.reply, command: result.command.type };
   }
 
   advance(seconds: number): void {
     this.kitchen.advanceTo(this.kitchen.now + seconds);
     this.earpiece.step(this.kitchen.now);
+    this.intel.escalateMissing(this.kitchen.now);
+  }
+
+  private wire(): void {
+    this.earpiece.onInstruction = (station, original, translated, priority) => {
+      this.intel.noteInstruction(station, original, translated, priority);
+    };
   }
 
   startClock(): void {

@@ -107,6 +107,7 @@ describe("live pass", () => {
     expect(result.snapshot.tickets.some((ticket) => ticket.source === "pos")).toBe(true);
     expect(result.transcript.some((line) => line.startsWith("Elena:"))).toBe(true);
     expect(result.heldForAllergy).toBe(true);
+    expect(result.heldAfterAck).toBe(true);
     expect(result.holdStations.sort()).toEqual(["cold", "saute"]);
     expect(result.logs.grill.some((line) => /Fire table 4:.*wagyu/i.test(line))).toBe(true);
     expect(result.logs.saute.some((line) => /Fire table/i.test(line))).toBe(true);

@@ -36,7 +36,7 @@ Grill and saute hear English: "Fire table 4: …" and "Fire table 12: …"
 
 Cold hears Spanish: "ALERGIA … sésamo, cucumber. frío, contesta."
 
-The cucumber does not fire. On cold, say or type `oído` (or `heard`). The allergy releases.
+The cucumber does not fire. On cold, say or type `oído` (or `heard`). That only confirms receipt. The plate stays held. The chef then says "Verify allergy pickup." Only after that verification does the plate release. This is not a claim that the dish is allergen-free.
 
 Then clear table 4's apps, from the pass button or by calling the apps. The mains fire: English to grill for the wagyu, English to saute for the ramen.
 

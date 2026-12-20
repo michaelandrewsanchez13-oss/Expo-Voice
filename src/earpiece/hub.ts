@@ -41,6 +41,7 @@ export class EarpieceHub {
   escalations = 0;
   gapSeconds = 0;
   autoReply: { rng: () => number; miss: number; never: number } | null = null;
+  onInstruction?: (station: EarRole, original: string, translated: string, priority: PacePriority) => void;
   private readonly speakers = new Map<EarRole, Set<Speaker>>();
   private readonly allergies: OpenAllergy[] = [];
   private readonly replies: { at: number; role: EarRole; text: string }[] = [];
@@ -119,7 +120,9 @@ export class EarpieceHub {
   }
 
   private queue(role: EarRole, text: string, priority: PacePriority): void {
-    this.pacer.push(role, this.languageFor(role) === "es" ? toSpanishKitchen(text) : text, priority);
+    const translated = this.languageFor(role) === "es" ? toSpanishKitchen(text) : text;
+    this.onInstruction?.(role, text, translated, priority);
+    this.pacer.push(role, translated, priority);
   }
 
   lineup(at = this.now): void {
@@ -146,7 +149,7 @@ export class EarpieceHub {
         open.escalated = true;
         this.escalations += 1;
         this.queue("sous", `Sous, ${open.station} has not answered the allergy on table ${open.table}.`, "urgent");
-        this.queue("exec", `Chef, allergy on table ${open.table} is still open at ${open.station}.`, "urgent");
+        this.queue("exec", `Chef, ${open.station} has not acknowledged the allergy alert for table ${open.table}. The ticket remains held.`, "urgent");
         this.replies.push({ at: now + 10, role: "sous", text: "heard" });
       }
     }
@@ -224,6 +227,9 @@ export class EarpieceHub {
     }
     if (!count && isCookRole(role)) return "Heard.";
     if (!count) return "Nothing open to answer.";
+    if (this.kitchen.chefReleaseRequired) {
+      return "Heard. Receipt confirmed. The ticket stays held until the chef verifies. This does not mean the plate is allergen-safe.";
+    }
     return "Heard. Allergy is released.";
   }
 

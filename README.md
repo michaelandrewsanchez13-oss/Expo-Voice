@@ -146,7 +146,7 @@ Then open [the pass](http://127.0.0.1:4317/pass). It is laid out for a TV or a t
 
 [The POS simulator](http://127.0.0.1:4317/pos) is labeled as a simulator. It posts a Toast-style order JSON through `src/pos/toastAdapter.ts`. It does not call Toast. A real Toast webhook can implement the same adapter later.
 
-`npm run demo:service` plays one dinner service with no Twilio: coursed POS tables, Elena's takeout call with a sesame allergy and a pickup time, English fires to grill and saute, Spanish to cold, `oído` before the allergy plate releases, then table 4's mains, then a hold that reaches only table 12's stations. To take that takeout call on a real line, set `RESTAURANT_CONFIG=restaurants/charcoal-service.yaml`. The 30-night kitchen simulation still uses `restaurants/charcoal-bar.yaml`.
+`npm run demo:service` plays one dinner service with no Twilio: coursed POS tables, Elena's takeout call with a sesame allergy and a pickup time, English fires to grill and saute, Spanish to cold, `oído` as receipt only, chef verification before the allergy plate releases, then table 4's mains, then a hold that reaches only table 12's stations. To take that takeout call on a real line, set `RESTAURANT_CONFIG=restaurants/charcoal-service.yaml`. The 30-night kitchen simulation still uses `restaurants/charcoal-bar.yaml`.
 
 ## Expo Kitchen earpiece
 

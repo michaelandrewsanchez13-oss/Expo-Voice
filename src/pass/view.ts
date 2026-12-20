@@ -57,6 +57,7 @@ export function renderPass(): string {
     <div class="actions">
       <button type="button" id="clear4">Clear table 4 apps</button>
       <button type="button" id="hold12">Hold table 12, still on apps</button>
+      <button type="button" id="verify">Chef verify pickup allergy</button>
     </div>
     <div id="board" class="grid"></div>
     <section class="rail">
@@ -83,7 +84,7 @@ export function renderPass(): string {
       board.innerHTML = state.tickets.map((ticket) => \`
         <article class="\${ticket.tone}">
           <div class="top"><h2 class="table">\${escapeHtml(title(ticket))}</h2><div class="timer">\${clock(ticket.elapsedSeconds)}</div></div>
-          <p class="meta">#\${ticket.number} · \${escapeHtml(ticket.source)} · \${escapeHtml(ticket.courses)}</p>
+          <p class="meta">#\${ticket.number} · \${escapeHtml(ticket.source)} · \${escapeHtml(ticket.courses)}\${ticket.held ? " · HOLD" : ""}\${ticket.allergyGate ? " · " + escapeHtml(ticket.allergyGate) : ""}</p>
           <ul>\${ticket.items.map((item) => \`<li><span class="\${item.allergy ? "allergy" : ""}">\${escapeHtml(item.name)} · \${escapeHtml(item.course)} · \${escapeHtml(item.station)}\${item.allergy ? " · ALLERGY " + escapeHtml(item.allergy) : ""}</span><span>\${escapeHtml(item.status)} · \${escapeHtml(item.cook)}</span></li>\`).join("")}</ul>
           \${ticket.holding ? \`<div class="hold">Holding: \${escapeHtml(ticket.holding)}</div>\` : ""}
         </article>\`).join("") || "<p>No open tickets. Send a coursed check from the POS simulator.</p>";
@@ -94,6 +95,7 @@ export function renderPass(): string {
     }
     document.getElementById("clear4").addEventListener("click", () => fetch("/api/pass/clear", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ table: "4", course: "app" }) }));
     document.getElementById("hold12").addEventListener("click", () => fetch("/api/pass/hold", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ table: "12", text: "Hold table 12, still on apps." }) }));
+    document.getElementById("verify").addEventListener("click", () => fetch("/api/kitchen/command", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: "Verify allergy pickup" }) }));
     const source = new EventSource("/pass/stream");
     source.onmessage = (event) => paint(JSON.parse(event.data));
   </script>

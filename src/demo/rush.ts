@@ -74,6 +74,9 @@ export async function playServiceRush(desk: ServiceDesk) {
   const beforeAck = desk.kitchen.plates.find((plate) => plate.tableLabel === "pickup" && plate.allergy === "sesame");
   const heldForAllergy = beforeAck?.status === "queued";
   desk.hear("cold", "oído");
+  const afterAck = desk.kitchen.plates.find((plate) => plate.tableLabel === "pickup" && plate.allergy === "sesame");
+  const heldAfterAck = afterAck?.status === "queued" && afterAck.acked && !afterAck.chefVerified;
+  desk.command("chef", "Verify allergy pickup");
   desk.hear("grill", "heard");
   desk.hear("saute", "heard");
   desk.advance(20);
@@ -87,6 +90,7 @@ export async function playServiceRush(desk: ServiceDesk) {
     transcript,
     snapshot: desk.pass.snapshot(),
     heldForAllergy,
+    heldAfterAck,
     holdStations: held,
     logs: {
       grill: desk.earpiece.logs.grill.map((line) => line.text),

@@ -20,6 +20,7 @@ export type Plate = {
   mods: string[];
   allergy: string | null;
   acked: boolean;
+  chefVerified: boolean;
   vip: boolean;
   birthday: boolean;
   rush: boolean;
@@ -78,6 +79,10 @@ export class Kitchen {
   draining = false;
   /** When true, an allergy plate stays queued until ackAllergy. The service sim still auto-acks. */
   voiceAck = false;
+  /** When true, station acknowledgment is receipt only. Chef verification is required before release. */
+  chefReleaseRequired = false;
+  readonly heldTables = new Set<string>();
+  readonly releasedCourses = new Set<string>();
   onPass?: (event: PassEvent) => void;
   readonly events: PassEvent[] = [];
   private readonly busy: Record<string, number> = {};
@@ -123,6 +128,7 @@ export class Kitchen {
         mods: line.mods ?? [],
         allergy: line.allergy ?? null,
         acked: !line.allergy,
+        chefVerified: !line.allergy,
         vip: Boolean(input.vip),
         birthday: Boolean(input.birthday),
         rush: Boolean(input.rush || input.fireNow),
@@ -187,7 +193,8 @@ export class Kitchen {
     plate.readyAt = null;
     plate.servedAt = null;
     plate.refires += 1;
-    plate.acked = plate.allergy ? false : true;
+      plate.acked = plate.allergy ? false : true;
+      plate.chefVerified = plate.allergy ? false : true;
     this.queues[plate.station].push(plate);
     const line = `Refire table ${plate.tableLabel} ${plate.spoken}, ${this.stationName(plate.station)}.`;
     this.say(at, "refire", line);
@@ -257,6 +264,46 @@ export class Kitchen {
       if (tableLabel && plate.tableLabel.toLowerCase() !== tableLabel.toLowerCase()) continue;
       if (plate.status === "void" || plate.status === "served") continue;
       plate.acked = true;
+      if (!this.chefReleaseRequired) plate.chefVerified = true;
+      count += 1;
+    }
+    return count;
+  }
+
+  verifyAllergy(tableLabel: string): number {
+    let count = 0;
+    for (const plate of this.plates) {
+      if (!plate.allergy || plate.chefVerified) continue;
+      if (plate.tableLabel.toLowerCase() !== tableLabel.toLowerCase()) continue;
+      if (plate.status === "void" || plate.status === "served") continue;
+      if (!plate.acked) continue;
+      plate.chefVerified = true;
+      count += 1;
+    }
+    return count;
+  }
+
+  holdTable(tableLabel: string): void {
+    this.heldTables.add(tableLabel);
+  }
+
+  resumeTable(tableLabel: string): void {
+    this.heldTables.delete(tableLabel);
+  }
+
+  releaseCourse(tableLabel: string, course: string): void {
+    this.releasedCourses.add(`${tableLabel}:${course}`);
+  }
+
+  cancelTicket(tableId: string): number {
+    let count = 0;
+    for (const plate of this.plates) {
+      if (plate.tableId !== tableId) continue;
+      if (plate.status === "void" || plate.status === "served") continue;
+      if (plate.status === "cooking") this.busy[plate.station] = Math.max(0, (this.busy[plate.station] ?? 0) - 1);
+      this.queues[plate.station] = (this.queues[plate.station] ?? []).filter((entry) => entry.id !== plate.id);
+      plate.status = "void";
+      plate.voidReason = "cancelled";
       count += 1;
     }
     return count;
@@ -308,7 +355,10 @@ export class Kitchen {
   private applyAcks(): void {
     if (this.voiceAck) return;
     for (const plate of this.plates) {
-      if (plate.allergy && !plate.acked && this.now >= plate.orderAt + this.menu.service.allergyAckSeconds) plate.acked = true;
+      if (plate.allergy && !plate.acked && this.now >= plate.orderAt + this.menu.service.allergyAckSeconds) {
+        plate.acked = true;
+        if (!this.chefReleaseRequired) plate.chefVerified = true;
+      }
     }
   }
 
@@ -474,7 +524,12 @@ export class Kitchen {
 
 export function pickPlate(policy: PolicyName, queue: Plate[], kitchen: Kitchen): Plate | null {
   const ready = queue.filter(
-    (plate) => plate.status === "queued" && plate.orderAt <= kitchen.now && (!plate.allergy || plate.acked) && !courseBlocked(plate, kitchen),
+    (plate) =>
+      plate.status === "queued" &&
+      plate.orderAt <= kitchen.now &&
+      !kitchen.heldTables.has(plate.tableLabel) &&
+      (!plate.allergy || (plate.acked && plate.chefVerified)) &&
+      !courseBlocked(plate, kitchen),
   );
   if (!ready.length) return null;
   if (policy === "fifo") {
@@ -491,6 +546,7 @@ export function pickPlate(policy: PolicyName, queue: Plate[], kitchen: Kitchen):
 
 function courseBlocked(plate: Plate, kitchen: Kitchen): boolean {
   if (plate.rush) return false;
+  if (kitchen.releasedCourses.has(`${plate.tableLabel}:${plate.course}`)) return false;
   const earlier = plate.course === "main" ? "app" : plate.course === "dessert" ? "main" : null;
   if (!earlier) return false;
   const prior = kitchen.plates.filter((other) => other.tableLabel === plate.tableLabel && other.course === earlier && other.status !== "void");
