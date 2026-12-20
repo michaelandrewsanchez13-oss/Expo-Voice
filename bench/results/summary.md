@@ -1,6 +1,6 @@
 # Order accuracy
 
-Text-level accuracy on seeded synthetic orders. This is not a measure of real phone audio or open-ended speech. No OpenAI or Anthropic key was set, so the live model adapters were not scored.
+Text-level accuracy on seeded synthetic orders. This is not a measure of real phone audio or open-ended speech. No OpenAI, Gemini, or Anthropic key was set, so the live model adapters were not scored.
 
 The built-in host runs every order through a full call: the order, any mid-order change, "that's it", one fries upsell when there is no side, a read-back with the total, and a yes. The kitchen ticket is compared to the structured order: item, quantity, modifiers, size, and total.
 

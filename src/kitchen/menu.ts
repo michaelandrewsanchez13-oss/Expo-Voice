@@ -5,7 +5,7 @@ import { z } from "zod";
 import { repoRoot } from "../root.js";
 
 const stationSchema = z.object({
-  id: z.enum(["konro", "fry", "wok", "cold", "pastry", "bar"]),
+  id: z.enum(["konro", "fry", "wok", "cold", "pastry", "bar", "grill", "saute"]),
   name: z.string(),
   capacity: z.number().int().positive(),
   unit: z.string(),
@@ -18,7 +18,7 @@ const itemSchema = z.object({
   price: z.number().nonnegative(),
   bottle: z.number().nonnegative().optional(),
   station: stationSchema.shape.id,
-  course: z.enum(["skewer", "small", "noodle", "rice", "dessert", "drink"]),
+  course: z.enum(["skewer", "small", "noodle", "rice", "dessert", "drink", "app", "main"]),
   cookSeconds: z.number().int().positive(),
   plateSeconds: z.number().int().nonnegative(),
   onHand: z.number().int().nonnegative(),

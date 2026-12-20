@@ -30,6 +30,7 @@ const orderSchema = z.object({
   callerConfirmed: z.boolean(),
   table: z.string().optional(),
   allergy: z.string().optional(),
+  pickup: z.string().optional(),
   lines: z.array(lineSchema).min(1),
 });
 
@@ -78,10 +79,12 @@ export async function submitOrder(raw: unknown, ctx: SubmitContext): Promise<Rec
   ctx.store.addOrder(ticket);
   ctx.setOrderId(ticket.id);
   ctx.setOutcome("order");
+  const dining = ctx.restaurant.ordering?.mode === "dining";
   ctx.expo?.accept({
     externalId: ticket.id,
-    source: "phone",
-    table: parsed.data.table?.trim() || "phone",
+    source: dining ? "phone" : parsed.data.service === "takeout" ? "takeout" : "phone",
+    table: parsed.data.table?.trim() || (dining ? "phone" : parsed.data.service === "takeout" ? "pickup" : "phone"),
+    pickup: parsed.data.pickup,
     items: lines.map((line) => ({
       itemId: line.itemId,
       quantity: line.quantity,

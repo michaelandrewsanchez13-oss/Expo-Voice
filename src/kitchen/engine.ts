@@ -63,6 +63,8 @@ export type TicketInput = {
   vip?: boolean;
   birthday?: boolean;
   rush?: boolean;
+  /** Takeout and a chef course call skip the app-then-main gate. */
+  fireNow?: boolean;
   items: { itemId: string; mods?: string[]; allergy?: string | null }[];
 };
 
@@ -123,7 +125,7 @@ export class Kitchen {
         acked: !line.allergy,
         vip: Boolean(input.vip),
         birthday: Boolean(input.birthday),
-        rush: Boolean(input.rush),
+        rush: Boolean(input.rush || input.fireNow),
         status: "queued",
         fireAt: null,
         readyAt: null,
@@ -232,6 +234,20 @@ export class Kitchen {
       tables: this.openTables(),
       callouts: this.callouts.slice(-40),
     };
+  }
+
+  clearCourse(tableLabel: string, course: string): number {
+    let cleared = 0;
+    for (const plate of this.plates) {
+      if (plate.tableLabel !== tableLabel || plate.course !== course) continue;
+      if (plate.status === "void" || plate.status === "served") continue;
+      if (plate.status === "cooking") this.busy[plate.station] = Math.max(0, (this.busy[plate.station] ?? 0) - 1);
+      this.queues[plate.station] = (this.queues[plate.station] ?? []).filter((entry) => entry.id !== plate.id);
+      plate.status = "served";
+      plate.servedAt = this.now;
+      cleared += 1;
+    }
+    return cleared;
   }
 
   ackAllergy(station: StationId, tableLabel?: string): number {
@@ -457,7 +473,9 @@ export class Kitchen {
 }
 
 export function pickPlate(policy: PolicyName, queue: Plate[], kitchen: Kitchen): Plate | null {
-  const ready = queue.filter((plate) => plate.status === "queued" && plate.orderAt <= kitchen.now && (!plate.allergy || plate.acked));
+  const ready = queue.filter(
+    (plate) => plate.status === "queued" && plate.orderAt <= kitchen.now && (!plate.allergy || plate.acked) && !courseBlocked(plate, kitchen),
+  );
   if (!ready.length) return null;
   if (policy === "fifo") {
     ready.sort((a, b) => a.orderAt - b.orderAt || a.id.localeCompare(b.id));
@@ -471,10 +489,24 @@ export function pickPlate(policy: PolicyName, queue: Plate[], kitchen: Kitchen):
   return list[0] ?? null;
 }
 
+function courseBlocked(plate: Plate, kitchen: Kitchen): boolean {
+  if (plate.rush) return false;
+  const earlier = plate.course === "main" ? "app" : plate.course === "dessert" ? "main" : null;
+  if (!earlier) return false;
+  const prior = kitchen.plates.filter((other) => other.tableLabel === plate.tableLabel && other.course === earlier && other.status !== "void");
+  if (!prior.length) return false;
+  return prior.some((other) => other.status !== "served");
+}
+
 function holdForWave(plate: Plate, kitchen: Kitchen): boolean {
   if (kitchen.draining || plate.course === "drink" || plate.rush) return false;
   const mates = kitchen.plates.filter(
-    (other) => other.tableId === plate.tableId && other.wave === plate.wave && other.id !== plate.id && other.status !== "void",
+    (other) =>
+      other.tableId === plate.tableId &&
+      other.wave === plate.wave &&
+      other.id !== plate.id &&
+      other.status !== "void" &&
+      !courseBlocked(other, kitchen),
   );
   if (!mates.length) return false;
   const mine = plate.expectedCook + plate.expectedPlate;

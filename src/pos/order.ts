@@ -1,4 +1,4 @@
-export type OrderSource = "phone" | "pos" | "walk-in";
+export type OrderSource = "phone" | "pos" | "walk-in" | "takeout";
 
 export type CanonicalItem = {
   itemId: string;
@@ -12,6 +12,7 @@ export type CanonicalOrder = {
   externalId: string;
   source: OrderSource;
   table: string;
+  pickup?: string;
   items: CanonicalItem[];
 };
 

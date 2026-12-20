@@ -19,6 +19,8 @@ const ALLERGENS: Record<string, string> = {
 
 const STATIONS: Record<string, string> = {
   konro: "konro",
+  grill: "parrilla",
+  saute: "salteado",
   fry: "freidora",
   wok: "wok",
   cold: "frío",
@@ -28,10 +30,16 @@ const STATIONS: Record<string, string> = {
 
 /** Ticket callouts only. Dish names and mods stay as written. */
 export function toSpanishKitchen(text: string): string {
+  const hold = text.match(/^Hold table ([^,]+), still on apps\.?$/i);
+  if (hold) return `Espera mesa ${hold[1]}, siguen en las entradas.`;
+  const firePickup = text.match(/^Fire table pickup: (.+)\.$/);
+  if (firePickup) return `Fuego para llevar: ${counts(firePickup[1])}.`;
   const fire = text.match(/^Fire table ([^:]+): (.+)\.$/);
   if (fire) return `Fuego mesa ${fire[1]}: ${counts(fire[2])}.`;
   const pickup = text.match(/^Pickup table ([^:]+): (.+)\.$/);
   if (pickup) return `Recoge mesa ${pickup[1]}: ${pickup[2]}.`;
+  const allergyPickup = text.match(/^ALLERGY table pickup, ([^,]+), ([^.]+)\. (.+), answer back\.$/);
+  if (allergyPickup) return `ALERGIA para llevar, ${allergen(allergyPickup[1])}, ${allergyPickup[2]}. ${station(allergyPickup[3])}, contesta.`;
   const allergy = text.match(/^ALLERGY table ([^,]+), ([^,]+), ([^.]+)\. (.+), answer back\.$/);
   if (allergy) return `ALERGIA mesa ${allergy[1]}, ${allergen(allergy[2])}, ${allergy[3]}. ${station(allergy[4])}, contesta.`;
   const again = text.match(/^Again\. ALLERGY table ([^.]+)\. Answer back\.$/);

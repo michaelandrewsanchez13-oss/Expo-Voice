@@ -1,8 +1,8 @@
-export const EAR_ROLES = ["konro", "fry", "wok", "cold", "pastry", "bar", "pass", "sous", "exec"] as const;
+export const EAR_ROLES = ["konro", "fry", "wok", "cold", "pastry", "bar", "grill", "saute", "pass", "sous", "exec"] as const;
 
 export type EarRole = (typeof EAR_ROLES)[number];
 
-export const COOK_ROLES = ["konro", "fry", "wok", "cold", "pastry", "bar"] as const;
+export const COOK_ROLES = ["konro", "fry", "wok", "cold", "pastry", "bar", "grill", "saute"] as const;
 
 export type CookRole = (typeof COOK_ROLES)[number];
 

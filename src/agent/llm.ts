@@ -11,7 +11,7 @@ export type ToolTrace = { name: string; args: unknown; result: unknown };
 export type ModelState = { messages: unknown[] };
 
 export type ToolModel = {
-  provider: "openai" | "anthropic";
+  provider: "openai" | "anthropic" | "gemini";
   seedGreeting(state: ModelState, greeting: string): void;
   noteInterrupt(state: ModelState, heard: string): void;
   run(args: {
@@ -32,6 +32,8 @@ type LooseAnthropic = {
   messages: { create: (body: Record<string, unknown>) => Promise<unknown> };
 };
 
+export const GEMINI_OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/";
+
 export function createToolModel(env: Env, clients?: { openai?: LooseClient; anthropic?: LooseAnthropic }): ToolModel | null {
   const choice = resolvedProvider(env);
   if (choice === "local") return null;
@@ -39,17 +41,26 @@ export function createToolModel(env: Env, clients?: { openai?: LooseClient; anth
     const client = clients?.openai ?? (new OpenAI({ apiKey: env.openAiKey ?? "" }) as unknown as LooseClient);
     return new OpenAiModel(client, env.openAiModel);
   }
+  if (choice === "gemini") {
+    const client =
+      clients?.openai ??
+      (new OpenAI({ apiKey: env.geminiKey ?? "", baseURL: GEMINI_OPENAI_BASE_URL }) as unknown as LooseClient);
+    return new OpenAiModel(client, env.geminiModel, "gemini");
+  }
   const client = clients?.anthropic ?? (new Anthropic({ apiKey: env.anthropicKey ?? "" }) as unknown as LooseAnthropic);
   return new AnthropicModel(client, env.anthropicModel);
 }
 
 export class OpenAiModel implements ToolModel {
-  provider = "openai" as const;
+  provider: "openai" | "gemini";
 
   constructor(
     private readonly client: LooseClient,
     private readonly model: string,
-  ) {}
+    provider: "openai" | "gemini" = "openai",
+  ) {
+    this.provider = provider;
+  }
 
   seedGreeting(state: ModelState, greeting: string): void {
     state.messages.push(

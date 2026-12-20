@@ -95,6 +95,18 @@ export class EarpieceHub {
     this.flush(at);
   }
 
+  holdTable(table: string, text: string, at = this.now): EarRole[] {
+    const stations = new Set(
+      this.kitchen.plates
+        .filter((plate) => plate.tableLabel === table && plate.status !== "void" && plate.status !== "served")
+        .map((plate) => plate.station),
+    );
+    const roles = [...stations].filter((station): station is CookRole => isCookRole(station));
+    for (const role of roles) this.queue(role, text, "urgent");
+    this.flush(at);
+    return roles;
+  }
+
   announce(text: string, at = this.now): void {
     for (const role of EAR_ROLES) this.queue(role, text, "urgent");
     this.flush(at);
@@ -268,6 +280,8 @@ export function defaultPlan(): ServicePlan {
       konro: "Luis",
       fry: "Aiko",
       wok: "Ben",
+      grill: "Luis",
+      saute: "Aiko",
       cold: "Priya",
       pastry: "Noor",
       bar: "Elena",
@@ -276,6 +290,8 @@ export function defaultPlan(): ServicePlan {
       exec: "Michael",
     },
     prep: {
+      grill: "Grill is hot. Salt the wagyu board.",
+      saute: "Pans are hot. Two saute pans.",
       konro: "Binchotan is lit. Salt the wagyu board. Fourteen sticks.",
       fry: "Oil at 350. Chili crisp is full. Two baskets.",
       wok: "Broth is hot. Two burners.",

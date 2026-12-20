@@ -335,6 +335,34 @@ export function createApp(deps: AppDeps): express.Express {
     }
   });
 
+  app.post("/api/pass/clear", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).json({ error: "locked" });
+      return;
+    }
+    const table = String(req.body?.table ?? "").trim();
+    const course = String(req.body?.course ?? "app").trim();
+    if (!table) {
+      res.status(400).json({ error: "Need a table." });
+      return;
+    }
+    res.json({ ok: true, cleared: desk.clearCourse(table, course) });
+  });
+
+  app.post("/api/pass/hold", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).json({ error: "locked" });
+      return;
+    }
+    const table = String(req.body?.table ?? "").trim();
+    const text = String(req.body?.text ?? `Hold table ${table}, still on apps.`).trim();
+    if (!table) {
+      res.status(400).json({ error: "Need a table." });
+      return;
+    }
+    res.json({ ok: true, stations: desk.hold(table, text) });
+  });
+
   app.post("/api/demo/service", async (req, res) => {
     if (!allowed(req, deps)) {
       res.status(401).json({ error: "locked" });

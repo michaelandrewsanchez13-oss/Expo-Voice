@@ -6,9 +6,46 @@ import { Store } from "../store.js";
 import type { ServiceDesk } from "../pass/service.js";
 import { toastAdapter } from "../pos/toastAdapter.js";
 
-/** A short dinner rush for the pass screen. No Twilio. Elena is the built-in host. */
+/** One coursed dinner service. No Twilio. Elena is the built-in host. */
 export async function playServiceRush(desk: ServiceDesk) {
   desk.reset();
+  desk.acceptPos(
+    toastAdapter.parse({
+      guid: "sim-4",
+      source: "Toast simulator",
+      diningOption: "DINE_IN",
+      table: { name: "4" },
+      checks: [
+        {
+          selections: [
+            { item: { guid: "gyoza" }, quantity: 1 },
+            { item: { guid: "edamame" }, quantity: 1 },
+            { item: { guid: "wagyu" }, quantity: 2 },
+            { item: { guid: "shio-ramen" }, quantity: 1 },
+            { item: { guid: "mochi" }, quantity: 1 },
+          ],
+        },
+      ],
+    }),
+  );
+  desk.acceptPos(
+    toastAdapter.parse({
+      guid: "sim-12",
+      source: "Toast simulator",
+      diningOption: "DINE_IN",
+      table: { name: "12" },
+      checks: [
+        {
+          selections: [
+            { item: { guid: "gyoza" }, quantity: 1, modifiers: [{ displayName: "no onion" }] },
+            { item: { guid: "cucumber" }, quantity: 1 },
+          ],
+        },
+      ],
+    }),
+  );
+  desk.advance(20);
+
   const restaurant = loadRestaurant("restaurants/charcoal-service.yaml");
   const store = new Store(path.join(os.tmpdir(), "expo-service-demo.json"));
   const session = new CallSession({
@@ -20,7 +57,7 @@ export async function playServiceRush(desk: ServiceDesk) {
     from: "+17605550148",
   });
   const turns = [
-    "Table 8. Two wagyu and a smashed cucumber. Sesame allergy.",
+    "Takeout, pickup at 7:30. One smashed cucumber. Sesame allergy.",
     "That's it.",
     "No.",
     "Yes.",
@@ -31,38 +68,30 @@ export async function playServiceRush(desk: ServiceDesk) {
     transcript.push(`Caller: ${turn}`);
     transcript.push(`Elena: ${said.text}`);
   }
-  desk.acceptPos(
-    toastAdapter.parse({
-      guid: "sim-4",
-      source: "Toast simulator",
-      diningOption: "DINE_IN",
-      table: { name: "4" },
-      checks: [{ selections: [{ item: { guid: "karaage" }, quantity: 1 }, { item: { guid: "edamame" }, quantity: 1 }] }],
-    }),
-  );
-  desk.acceptPos(
-    toastAdapter.parse({
-      guid: "sim-12",
-      source: "Toast simulator",
-      diningOption: "DINE_IN",
-      table: { name: "12" },
-      checks: [{ selections: [{ item: { guid: "shio-ramen" }, quantity: 1 }, { item: { guid: "gyoza" }, quantity: 1, modifiers: [{ displayName: "no onion" }] }] }],
-    }),
-  );
-  desk.acceptPos({
-    externalId: "walk-15",
-    source: "walk-in",
-    table: "15",
-    items: [
-      { itemId: "shishito", quantity: 2, mods: [], allergy: null },
-      { itemId: "tuna-crudo", quantity: 1, mods: [], allergy: "fish" },
-    ],
-  });
-  desk.hear("cold", "heard");
-  desk.hear("konro", "heard");
-  desk.hear("fry", "heard");
-  desk.hear("wok", "heard");
-  desk.advance(80);
   session.finish();
-  return { transcript, snapshot: desk.pass.snapshot() };
+  desk.advance(15);
+
+  const beforeAck = desk.kitchen.plates.find((plate) => plate.tableLabel === "pickup" && plate.allergy === "sesame");
+  const heldForAllergy = beforeAck?.status === "queued";
+  desk.hear("cold", "oído");
+  desk.hear("grill", "heard");
+  desk.hear("saute", "heard");
+  desk.advance(20);
+
+  desk.clearCourse("4", "app");
+  desk.advance(20);
+
+  const held = desk.hold("12", "Hold table 12, still on apps.");
+
+  return {
+    transcript,
+    snapshot: desk.pass.snapshot(),
+    heldForAllergy,
+    holdStations: held,
+    logs: {
+      grill: desk.earpiece.logs.grill.map((line) => line.text),
+      saute: desk.earpiece.logs.saute.map((line) => line.text),
+      cold: desk.earpiece.logs.cold.map((line) => line.text),
+    },
+  };
 }

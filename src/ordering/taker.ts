@@ -17,6 +17,7 @@ export class OrderTaker {
   private upsold = false;
   private table = "";
   private allergy = "";
+  private pickup = "";
   private readonly catalog: Catalog;
 
   constructor(private readonly host: OrderHost) {
@@ -33,6 +34,7 @@ export class OrderTaker {
       this.upsold = false;
       this.table = "";
       this.allergy = "";
+      this.pickup = "";
     }
     if (this.phase === "table") return this.answerTable(text);
     if (this.phase === "upsell") return this.answerUpsell(text);
@@ -106,6 +108,7 @@ export class OrderTaker {
       callerConfirmed: true,
       ...(this.table ? { table: this.table } : {}),
       ...(this.allergy ? { allergy: this.allergy } : {}),
+      ...(this.pickup ? { pickup: this.pickup } : {}),
       lines: this.lines.map((line) => ({
         itemId: line.itemId,
         quantity: line.quantity,
@@ -117,6 +120,7 @@ export class OrderTaker {
     });
     if (result.ok !== true) return String(result.message ?? "I couldn't send that to the kitchen.");
     this.phase = "done";
+    if (this.service === "takeout") return `Ticket ${String(result.code)} is on the line${this.pickup ? ` for pickup at ${this.pickup}` : ""}.`;
     if (this.catalog.dining) return `Ticket ${String(result.code)} is on the pass${this.table ? ` for table ${this.table}` : ""}.`;
     const where = this.service === "drive-thru" ? "at the window" : "at the counter";
     return `Ticket ${String(result.code)}. We'll call it ${where}.`;
@@ -127,9 +131,18 @@ export class OrderTaker {
     if (table?.[1]) this.table = table[1];
     const allergy = text.match(/\b(sesame|fish|gluten|shellfish|dairy)\b/i);
     if (allergy?.[1] && /\ballerg/i.test(text)) this.allergy = allergy[1].toLowerCase();
+    const pickup = text.match(/\b(?:pickup|for|at)\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i);
+    if (pickup?.[1] && /\b(takeout|pickup)\b/i.test(text)) this.pickup = prettyPickup(pickup[1]);
   }
 }
 
 function signature(lines: Line[]): string {
   return lines.map((line) => `${line.itemId}:${line.quantity}:${line.size ?? ""}:${JSON.stringify(line.modifiers)}`).join(";");
+}
+
+function prettyPickup(value: string): string {
+  const trimmed = value.trim();
+  if (/[ap]m/i.test(trimmed)) return trimmed.toUpperCase().replace(" ", " ");
+  const hour = Number(trimmed.split(":")[0]);
+  return hour >= 1 && hour <= 10 ? `${trimmed} PM` : trimmed;
 }

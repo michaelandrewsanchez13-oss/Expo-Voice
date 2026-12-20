@@ -31,6 +31,7 @@ if (health?.ok) {
   const sms = createSmsSender(env);
   const app = createApp({ env, restaurant, store, sms, model: createToolModel(env), registry: new SessionRegistry() });
   const desk = app.get("desk") as ServiceDesk;
+  desk.startClock();
   const server = createServer(app);
   attachRelay(server, { env, restaurant, store, model: createToolModel(env), registry: new SessionRegistry(), kitchen: createKitchenNotifier(env, sms), expo: desk.intake });
   attachEarpiece(server, () => desk.earpiece, env);

@@ -31,6 +31,8 @@ export function renderPass(): string {
     .rail h2 { margin: 0 0 8px; font-size: 18px; }
     .chips { display: flex; gap: 8px; flex-wrap: wrap; }
     .chip { background: #2f6b45; border-radius: 999px; padding: 8px 12px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 14px; }
+    button { font: inherit; background: #9a4124; color: white; border: 0; border-radius: 999px; padding: 8px 12px; }
     @media (max-width: 700px) {
       h1 { font-size: 26px; }
       .stats, .timer, .table { font-size: 20px; }
@@ -52,6 +54,10 @@ export function renderPass(): string {
     </div>
   </header>
   <main>
+    <div class="actions">
+      <button type="button" id="clear4">Clear table 4 apps</button>
+      <button type="button" id="hold12">Hold table 12, still on apps</button>
+    </div>
     <div id="board" class="grid"></div>
     <section class="rail">
       <h2>On the pass</h2>
@@ -66,22 +72,28 @@ export function renderPass(): string {
       const s = seconds % 60;
       return m + ":" + String(s).padStart(2, "0");
     }
+    function title(ticket) {
+      if (ticket.source === "takeout") return "Takeout" + (ticket.pickup ? " · " + ticket.pickup : "");
+      return "Table " + ticket.table;
+    }
     function paint(state) {
       document.getElementById("open").textContent = state.open;
       document.getElementById("avg").textContent = clock(state.averageSeconds);
       document.getElementById("late").textContent = state.late;
       board.innerHTML = state.tickets.map((ticket) => \`
         <article class="\${ticket.tone}">
-          <div class="top"><h2 class="table">Table \${escapeHtml(ticket.table)}</h2><div class="timer">\${clock(ticket.elapsedSeconds)}</div></div>
-          <p class="meta">#\${ticket.number} · \${escapeHtml(ticket.source)}</p>
-          <ul>\${ticket.items.map((item) => \`<li><span class="\${item.allergy ? "allergy" : ""}">\${escapeHtml(item.name)} · \${escapeHtml(item.station)}\${item.allergy ? " · ALLERGY " + escapeHtml(item.allergy) : ""}</span><span>\${escapeHtml(item.status)} · \${escapeHtml(item.cook)}</span></li>\`).join("")}</ul>
+          <div class="top"><h2 class="table">\${escapeHtml(title(ticket))}</h2><div class="timer">\${clock(ticket.elapsedSeconds)}</div></div>
+          <p class="meta">#\${ticket.number} · \${escapeHtml(ticket.source)} · \${escapeHtml(ticket.courses)}</p>
+          <ul>\${ticket.items.map((item) => \`<li><span class="\${item.allergy ? "allergy" : ""}">\${escapeHtml(item.name)} · \${escapeHtml(item.course)} · \${escapeHtml(item.station)}\${item.allergy ? " · ALLERGY " + escapeHtml(item.allergy) : ""}</span><span>\${escapeHtml(item.status)} · \${escapeHtml(item.cook)}</span></li>\`).join("")}</ul>
           \${ticket.holding ? \`<div class="hold">Holding: \${escapeHtml(ticket.holding)}</div>\` : ""}
-        </article>\`).join("") || "<p>No open tickets.</p>";
-      rail.innerHTML = state.onPass.map((item) => \`<span class="chip">Table \${escapeHtml(item.table)} · \${escapeHtml(item.name)}</span>\`).join("") || "<span class='meta'>Pass is clear.</span>";
+        </article>\`).join("") || "<p>No open tickets. Send a coursed check from the POS simulator.</p>";
+      rail.innerHTML = state.onPass.map((item) => \`<span class="chip">\${escapeHtml(item.table)} · \${escapeHtml(item.name)}</span>\`).join("") || "<span class='meta'>Pass is clear.</span>";
     }
     function escapeHtml(value) {
       return String(value).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
     }
+    document.getElementById("clear4").addEventListener("click", () => fetch("/api/pass/clear", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ table: "4", course: "app" }) }));
+    document.getElementById("hold12").addEventListener("click", () => fetch("/api/pass/hold", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ table: "12", text: "Hold table 12, still on apps." }) }));
     const source = new EventSource("/pass/stream");
     source.onmessage = (event) => paint(JSON.parse(event.data));
   </script>

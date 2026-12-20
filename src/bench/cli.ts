@@ -35,9 +35,9 @@ function publicReport(report: BenchReport) {
 }
 
 function note(): string {
-  const llm = process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY
+  const llm = process.env.OPENAI_API_KEY || process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY
     ? "An API key is present. This report is still the built-in host. Live-model orders are not part of the 1,000-call score."
-    : "No OpenAI or Anthropic key was set, so the live model adapters were not scored.";
+    : "No OpenAI, Gemini, or Anthropic key was set, so the live model adapters were not scored.";
   return `Text-level accuracy on seeded synthetic orders. This is not a measure of real phone audio or open-ended speech. ${llm}`;
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { AnthropicModel, OpenAiModel } from "../src/agent/llm.js";
+import { AnthropicModel, createToolModel, GEMINI_OPENAI_BASE_URL, OpenAiModel } from "../src/agent/llm.js";
 import { buildSystemPrompt } from "../src/agent/prompt.js";
+import { loadEnv, resolvedProvider } from "../src/env.js";
 import { NOW, restaurant } from "./helpers.js";
 
 describe("pluggable models", () => {
@@ -95,5 +96,67 @@ describe("pluggable models", () => {
     });
     expect(seen).toEqual(["get_restaurant_info"]);
     expect(result.text).toMatch(/10:30/);
+  });
+
+  it("selects Gemini from a free key and keeps OpenAI, Anthropic, and local working", () => {
+    expect(resolvedProvider(loadEnv({}))).toBe("local");
+    expect(resolvedProvider(loadEnv({ OPENAI_API_KEY: "openai-test" }))).toBe("openai");
+    expect(resolvedProvider(loadEnv({ ANTHROPIC_API_KEY: "anthropic-test" }))).toBe("anthropic");
+    expect(resolvedProvider(loadEnv({ GEMINI_API_KEY: "gemini-test" }))).toBe("gemini");
+    expect(resolvedProvider(loadEnv({ LLM_PROVIDER: "gemini", GEMINI_API_KEY: "gemini-test" }))).toBe("gemini");
+    expect(resolvedProvider(loadEnv({ LLM_PROVIDER: "openai", OPENAI_API_KEY: "openai-test", GEMINI_API_KEY: "gemini-test" }))).toBe("openai");
+    expect(loadEnv({ GEMINI_API_KEY: "gemini-test" }).geminiModel).toBe("gemini-flash-latest");
+    expect(loadEnv({ GEMINI_MODEL: "gemini-2.0-flash" }).geminiModel).toBe("gemini-2.0-flash");
+    expect(GEMINI_OPENAI_BASE_URL).toBe("https://generativelanguage.googleapis.com/v1beta/openai/");
+    expect(createToolModel(loadEnv({}))).toBeNull();
+    expect(createToolModel(loadEnv({ GEMINI_API_KEY: "gemini-test" }))?.provider).toBe("gemini");
+    expect(createToolModel(loadEnv({ OPENAI_API_KEY: "openai-test" }))?.provider).toBe("openai");
+  });
+
+  it("runs a Gemini tool call through the OpenAI-compatible client", async () => {
+    const seen: string[] = [];
+    let step = 0;
+    const client = {
+      chat: {
+        completions: {
+          create: async () => {
+            step += 1;
+            if (step === 1) {
+              return {
+                choices: [
+                  {
+                    message: {
+                      content: null,
+                      tool_calls: [
+                        {
+                          id: "call_g1",
+                          type: "function",
+                          function: { name: "get_restaurant_info", arguments: JSON.stringify({ topic: "hours" }) },
+                        },
+                      ],
+                    },
+                  },
+                ],
+              };
+            }
+            return { choices: [{ message: { content: "Estamos abiertos el viernes.", tool_calls: [] } }] };
+          },
+        },
+      },
+    };
+    const model = createToolModel(loadEnv({ LLM_PROVIDER: "gemini", GEMINI_API_KEY: "gemini-test" }), { openai: client });
+    expect(model?.provider).toBe("gemini");
+    const result = await model!.run({
+      restaurant: restaurant(),
+      now: NOW,
+      state: { messages: [] },
+      userText: "¿A qué hora abren?",
+      execute: async (name) => {
+        seen.push(name);
+        return { ok: true, speech: "Friday dinner is 5 to 10:30." };
+      },
+    });
+    expect(seen).toEqual(["get_restaurant_info"]);
+    expect(result.text).toMatch(/viernes/i);
   });
 });

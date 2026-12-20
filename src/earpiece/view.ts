@@ -2,7 +2,9 @@ import type { EarpieceHub } from "./hub.js";
 import { EAR_ROLES, type EarRole } from "./roles.js";
 
 export function renderEarpiece(hub: EarpieceHub, focus: EarRole | "all" = "all"): string {
-  const roles = focus === "all" ? EAR_ROLES : [focus];
+  const onLine = new Set<string>(hub.kitchen.menu.stations.map((station) => station.id));
+  const visible = EAR_ROLES.filter((role) => role === "pass" || role === "sous" || role === "exec" || onLine.has(role));
+  const roles = focus === "all" ? visible : [focus];
   const columns = roles
     .map((role) => {
       const name = hub.plan.assignments[role];
@@ -18,7 +20,7 @@ export function renderEarpiece(hub: EarpieceHub, focus: EarRole | "all" = "all")
       </section>`;
     })
     .join("");
-  const checks = EAR_ROLES.map((role) => `<label><input type="checkbox" name="to" value="${role}" /> ${escapeHtml(title(role))}</label>`).join("");
+  const checks = visible.map((role) => `<label><input type="checkbox" name="to" value="${role}" /> ${escapeHtml(title(role))}</label>`).join("");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -68,13 +70,13 @@ export function renderEarpiece(hub: EarpieceHub, focus: EarRole | "all" = "all")
       <p class="note">Push to talk, or type. It is spoken only to the stations you check. Check none and it goes to everyone.</p>
       <form id="chef">
         <div class="checks">${checks}</div>
-        <input type="text" name="text" placeholder="Slow down table 12, they're still on drinks" />
+        <input type="text" name="text" placeholder="Hold table 12, still on apps" />
         <button type="submit">Speak to those stations</button>
         <button type="button" id="chef-mic">Push to talk</button>
       </form>
       <form id="dial" class="row">
         <input type="text" name="to" placeholder="+17605550100" />
-        <select name="station">${EAR_ROLES.map((role) => `<option value="${role}">${escapeHtml(title(role))}</option>`).join("")}</select>
+        <select name="station">${visible.map((role) => `<option value="${role}">${escapeHtml(title(role))}</option>`).join("")}</select>
         <button type="submit">Call this earpiece</button>
       </form>
       <p id="dial-note" class="note"></p>

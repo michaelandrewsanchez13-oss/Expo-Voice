@@ -157,6 +157,7 @@ export const toolSpecs: ToolSpec[] = [
         callerConfirmed: { type: "boolean" },
         table: { type: "string" },
         allergy: { type: "string" },
+        pickup: { type: "string" },
         lines: {
           type: "array",
           items: {

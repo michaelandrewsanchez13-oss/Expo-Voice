@@ -11,7 +11,7 @@ Expo Voice is one Node process. Twilio owns the audio. This process owns the con
 | `POST /voice/relay-action` | ConversationRelay posts `HandoffData` here. A live-agent handoff returns `<Dial>` to `HUMAN_TRANSFER_NUMBER`. Anything else hangs up. |
 | Restaurant YAML | Hours, menu, allergens, service area, seating cap, scoring. Loaded at startup. |
 | Tools | Hours, menu search, availability, create reservation, create Expo lead, flag for the chef, transfer, take message. Reservations and leads require an explicit yes. |
-| Model | OpenAI or Anthropic tool calling, or the built-in host when no key is set. Same tool list either way. |
+| Model | OpenAI, Gemini (OpenAI-compatible), or Anthropic tool calling, or the built-in host when no key is set. Same tool list either way. |
 | JSON store | Reservations, leads, messages, call logs. `data/store.json`. |
 | Owner desk | Server-rendered. Approve calls Twilio SMS with the stored draft. Decline does not. |
 | Simulator | `npm run demo` runs the reservation script and the catering script through the same session code, without Twilio. |
@@ -39,7 +39,7 @@ flowchart LR
   Relay --> App[Expo Voice]
   App --> Tools[Reservation and lead tools]
   Tools --> Store[(JSON store)]
-  App --> Model[OpenAI or Anthropic]
+  App --> Model[OpenAI, Gemini, or Anthropic]
   Owner[Owner desk] --> Store
   Owner --> Sms[Twilio SMS]
   Sms --> Caller

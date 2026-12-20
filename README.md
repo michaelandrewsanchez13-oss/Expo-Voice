@@ -117,11 +117,12 @@ For a host you leave running, any Node host works: a small VM, Render, Fly, or R
 
 ## Choose a model
 
-`LLM_PROVIDER=auto` uses OpenAI when `OPENAI_API_KEY` is set, otherwise Anthropic when `ANTHROPIC_API_KEY` is set, otherwise the built-in host. Force one with `local`, `openai`, or `anthropic`.
+`LLM_PROVIDER=auto` uses OpenAI when `OPENAI_API_KEY` is set, otherwise Gemini when `GEMINI_API_KEY` is set, otherwise Anthropic when `ANTHROPIC_API_KEY` is set, otherwise the built-in host. Force one with `local`, `openai`, `gemini`, or `anthropic`.
 
 | Variable | Purpose |
 | --- | --- |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI tool calling. Default model `gpt-4o-mini`. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Google Gemini through the OpenAI-compatible endpoint `https://generativelanguage.googleapis.com/v1beta/openai/`. Default model `gemini-flash-latest`, which is the flash model used for live calls. A free Google AI Studio key is enough. |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Anthropic tool calling. Default model `claude-sonnet-4-5`. |
 
 The built-in host and the live models share the same tools: hours, menu, availability, reservations, leads, counter orders, chef flags, transfer, and messages. A live model is what you want on the real phone line. The built-in host is what the tests and `npm run demo` run, so the restaurant flows work with no key.
@@ -134,7 +135,7 @@ Parties larger than `policies.maxPartyOnPhone` (8 at Mesa Verde) are treated as 
 
 ## One screen for service
 
-Elena, the Toast simulator, and the pass share the Charcoal Bar menu. A phone order and a POS order land on the same board. Reservations and catering leads are unchanged.
+Elena, the Toast simulator, and the pass share the demo line in `restaurants/demo-kitchen.yaml`: grill, saute, and cold. Dine-in checks are coursed. A takeout call and a POS check land on the same board. Reservations and catering leads are unchanged.
 
 ```bash
 npm start
@@ -145,7 +146,7 @@ Then open [the pass](http://127.0.0.1:4317/pass). It is laid out for a TV or a t
 
 [The POS simulator](http://127.0.0.1:4317/pos) is labeled as a simulator. It posts a Toast-style order JSON through `src/pos/toastAdapter.ts`. It does not call Toast. A real Toast webhook can implement the same adapter later.
 
-`npm run demo:service` plays a short rush with no Twilio: Elena takes table 8 (two wagyu, a sesame cucumber), two POS checks and a walk-in follow, cooks say heard, and short plates hit the pass. To take that phone order on a real line, set `RESTAURANT_CONFIG=restaurants/charcoal-service.yaml`. The dish ids match `restaurants/charcoal-bar.yaml`.
+`npm run demo:service` plays one dinner service with no Twilio: coursed POS tables, Elena's takeout call with a sesame allergy and a pickup time, English fires to grill and saute, Spanish to cold, `oído` before the allergy plate releases, then table 4's mains, then a hold that reaches only table 12's stations. To take that takeout call on a real line, set `RESTAURANT_CONFIG=restaurants/charcoal-service.yaml`. The 30-night kitchen simulation still uses `restaurants/charcoal-bar.yaml`.
 
 ## Expo Kitchen earpiece
 

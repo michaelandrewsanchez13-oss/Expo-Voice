@@ -1,11 +1,11 @@
-# Voice host for Charcoal Bar. Same dish ids as restaurants/charcoal-bar.yaml.
-# Elena takes a dining-room order. The pass and the Toast simulator use those ids too.
+# Voice host for the coursed dinner demo. Dish ids match restaurants/demo-kitchen.yaml.
+# Elena takes a takeout call. Dine-in tables order through the Toast simulator.
 
 id: charcoal-bar
 name: Charcoal Bar
 hostName: Elena
-cuisine: Japanese-inspired, cooked over binchotan
-tagline: Japanese-inspired, desert-grown. Cooked over binchotan.
+cuisine: Japanese-inspired, cooked over the grill
+tagline: Japanese-inspired, desert-grown. Apps, then mains.
 
 address: Charcoal Bar, Palm Desert
 city: Palm Desert
@@ -15,7 +15,7 @@ timezone: America/Los_Angeles
 spokenAddress: Charcoal Bar in Palm Desert
 parking: The lot is behind the room.
 
-greeting: Charcoal Bar, this is Elena. I can take an order for a table, or help with hours and the menu.
+greeting: Charcoal Bar, this is Elena. I can take a takeout order, or help with hours and the menu.
 
 allergenPolicy: >
   The kitchen is not allergen-free. Elena may say what a dish lists and flag an
@@ -75,22 +75,23 @@ voice:
   interruptible: "true"
 
 menu:
-  - { id: wagyu, name: Wagyu, description: "Salt, wasabi, over binchotan.", price: 16, course: plate, tags: [skewer], allergens: [], order: { category: plate, phrases: [wagyu] } }
-  - { id: tsukune, name: Tsukune, description: "Chicken meatball, egg yolk.", price: 9, course: plate, tags: [skewer], allergens: [], order: { category: plate, phrases: [tsukune] } }
+  - { id: wagyu, name: Wagyu, description: "Salt, wasabi, off the grill.", price: 16, course: plate, tags: [main], allergens: [], order: { category: plate, phrases: [wagyu] } }
+  - { id: tsukune, name: Tsukune, description: "Chicken meatball.", price: 9, course: plate, tags: [main], allergens: [], order: { category: plate, phrases: [tsukune] } }
   - { id: cucumber, name: Smashed cucumber, description: "Sesame, chili.", price: 8, course: plate, tags: [cold], allergens: [sesame], order: { category: plate, phrases: [smashed cucumber, cucumber] } }
   - { id: edamame, name: Edamame, description: "Chili salt.", price: 6, course: plate, tags: [cold], allergens: [], order: { category: plate, phrases: [edamame] } }
-  - { id: karaage, name: Karaage, description: "Crispy chicken.", price: 13, course: plate, tags: [fry], allergens: [gluten], order: { category: plate, phrases: [karaage] } }
-  - { id: gyoza, name: Pork and chive gyoza, description: "Chili crisp.", price: 12, course: plate, tags: [fry], allergens: [gluten], order: { category: plate, phrases: [gyoza] } }
-  - { id: shio-ramen, name: Hand-pulled shio ramen, description: "Chicken broth, charred scallion.", price: 19, course: plate, tags: [noodle], allergens: [gluten], order: { category: plate, phrases: [shio ramen, ramen] } }
-  - { id: shishito, name: Shishito, description: "Sea salt, lemon.", price: 7, course: plate, tags: [skewer], allergens: [], order: { category: plate, phrases: [shishito] } }
-  - { id: tuna-crudo, name: Tuna crudo, description: "Citrus ponzu, avocado.", price: 17, course: plate, tags: [cold], allergens: [fish], order: { category: plate, phrases: [tuna crudo, crudo] } }
+  - { id: karaage, name: Karaage, description: "Crispy chicken.", price: 13, course: plate, tags: [app], allergens: [gluten], order: { category: plate, phrases: [karaage] } }
+  - { id: gyoza, name: Pork and chive gyoza, description: "Chili crisp.", price: 12, course: plate, tags: [app], allergens: [gluten], order: { category: plate, phrases: [gyoza] } }
+  - { id: shio-ramen, name: Hand-pulled shio ramen, description: "Chicken broth, charred scallion.", price: 19, course: plate, tags: [main], allergens: [gluten], order: { category: plate, phrases: [shio ramen, ramen] } }
+  - { id: shishito, name: Shishito, description: "Sea salt, lemon.", price: 7, course: plate, tags: [app], allergens: [], order: { category: plate, phrases: [shishito] } }
+  - { id: tuna-crudo, name: Tuna crudo, description: "Citrus ponzu.", price: 17, course: plate, tags: [cold], allergens: [fish], order: { category: plate, phrases: [tuna crudo, crudo] } }
+  - { id: mochi, name: Mochi ice cream, description: "Plated cold.", price: 8, course: plate, tags: [dessert], allergens: [], order: { category: plate, phrases: [mochi] } }
 
 ordering:
   enabled: true
-  mode: dining
+  mode: counter
   taxRate: 0
   upsellItemId: edamame
-  upsellPrompt: Want an order of edamame for the table?
+  upsellPrompt: Want an order of edamame with that?
   modifiers:
     - { id: extra-tare, name: extra tare, price: 0, phrases: [extra tare], categories: [plate] }
     - { id: no-onion, name: no onion, price: 0, phrases: [no onion], categories: [plate] }

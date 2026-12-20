@@ -2,7 +2,7 @@ import path from "node:path";
 import { repoRoot } from "./root.js";
 import { normalizePhone } from "./phones.js";
 
-export type LlmChoice = "auto" | "openai" | "anthropic" | "local";
+export type LlmChoice = "auto" | "openai" | "anthropic" | "gemini" | "local";
 
 export type Env = {
   port: number;
@@ -14,6 +14,8 @@ export type Env = {
   openAiModel: string;
   anthropicKey: string | null;
   anthropicModel: string;
+  geminiKey: string | null;
+  geminiModel: string;
   twilioAccountSid: string | null;
   twilioAuthToken: string | null;
   twilioPhoneNumber: string | null;
@@ -42,8 +44,8 @@ function flag(value: string | undefined, fallback: boolean): boolean {
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const provider = (blank(source.LLM_PROVIDER) ?? "auto").toLowerCase();
-  if (!["auto", "openai", "anthropic", "local"].includes(provider)) {
-    throw new Error("LLM_PROVIDER must be auto, openai, anthropic, or local");
+  if (!["auto", "openai", "anthropic", "gemini", "local"].includes(provider)) {
+    throw new Error("LLM_PROVIDER must be auto, openai, anthropic, gemini, or local");
   }
   const transfer = blank(source.HUMAN_TRANSFER_NUMBER);
   const twilioNumber = blank(source.TWILIO_PHONE_NUMBER);
@@ -58,6 +60,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     openAiModel: blank(source.OPENAI_MODEL) ?? "gpt-4o-mini",
     anthropicKey: blank(source.ANTHROPIC_API_KEY),
     anthropicModel: blank(source.ANTHROPIC_MODEL) ?? "claude-sonnet-4-5",
+    geminiKey: blank(source.GEMINI_API_KEY),
+    geminiModel: blank(source.GEMINI_MODEL) ?? "gemini-flash-latest",
     twilioAccountSid: blank(source.TWILIO_ACCOUNT_SID),
     twilioAuthToken: blank(source.TWILIO_AUTH_TOKEN),
     twilioPhoneNumber: twilioNumber ? normalizePhone(twilioNumber) ?? twilioNumber : null,
@@ -75,7 +79,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   };
 }
 
-export function resolvedProvider(env: Env): "openai" | "anthropic" | "local" {
+export function resolvedProvider(env: Env): "openai" | "anthropic" | "gemini" | "local" {
   if (env.llmProvider === "local") return "local";
   if (env.llmProvider === "openai") {
     if (!env.openAiKey) throw new Error("OPENAI_API_KEY is required when LLM_PROVIDER=openai");
@@ -85,7 +89,12 @@ export function resolvedProvider(env: Env): "openai" | "anthropic" | "local" {
     if (!env.anthropicKey) throw new Error("ANTHROPIC_API_KEY is required when LLM_PROVIDER=anthropic");
     return "anthropic";
   }
+  if (env.llmProvider === "gemini") {
+    if (!env.geminiKey) throw new Error("GEMINI_API_KEY is required when LLM_PROVIDER=gemini");
+    return "gemini";
+  }
   if (env.openAiKey) return "openai";
+  if (env.geminiKey) return "gemini";
   if (env.anthropicKey) return "anthropic";
   return "local";
 }

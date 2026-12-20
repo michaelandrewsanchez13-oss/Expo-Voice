@@ -8,7 +8,7 @@ License: MIT (`LICENSE` at the repository root).
 
 Expo is the voice of the restaurant, front of house and back of house.
 
-A guest calls Elena. She can answer hours and the menu, book a table after a read-back and a yes, or take a catering lead. The lead is scored, a follow-up text is drafted, and nothing is texted until the owner presses Approve. When the table orders, from Elena on the phone or from the Toast simulator on the pass, Expo Kitchen routes each plate to konro, fry, wok, cold, pastry, or bar and speaks the fire into that cook's earpiece. The cook says "heard." An allergy plate does not fire until that word. The same tickets show on `/pass`, with a running clock. The Toast screen is a simulator and does not call Toast. The chef can push a note to one station, and the others do not hear it.
+A guest calls Elena. She can answer hours and the menu, book a table after a read-back and a yes, or take a catering lead. The lead is scored, a follow-up text is drafted, and nothing is texted until the owner presses Approve. The dinner demo is one coursed service: dine-in tables order apps, mains, and dessert through the Toast simulator, and mid-service Elena takes a takeout call with a sesame allergy and a pickup time. Expo Kitchen routes each plate to grill, saute, or cold and speaks the fire into that cook's earpiece, English on grill and saute, Spanish on cold. Cold says "oído" or "heard." An allergy plate does not fire until that word. The same tickets show on `/pass` in English, with course status and pickup times. The Toast screen is a simulator and does not call Toast. The chef's "Hold table 12, still on apps" reaches only that table's stations.
 
 The owner desk lists that draft. Approve and send text delivers that exact message over Twilio SMS. Decline sends nothing. Approving twice does not send a second text. Every call keeps a transcript and a one-line outcome.
 
@@ -32,7 +32,7 @@ Twilio ConversationRelay places the guest call, turns speech into text, and spea
 
 Twilio Programmable SMS sends the follow-up, and only from the owner desk after approval. The phone conversation has no SMS client, so a model or a tool cannot text the guest on its own.
 
-Bring your own model: OpenAI or Anthropic, selected with environment variables. The same tools run on a built-in host when no key is set, which is how the tests and the local simulator run.
+Bring your own model: OpenAI, Gemini, or Anthropic, selected with environment variables. Gemini uses a free Google AI Studio key and the OpenAI-compatible endpoint, default model `gemini-flash-latest`. The same tools run on a built-in host when no key is set, which is how the tests and the local simulator run.
 
 ## Testing access
 

@@ -3,7 +3,7 @@ import type { CharcoalMenu } from "../kitchen/menu.js";
 export function renderPos(menu: CharcoalMenu): string {
   const foods = menu.items.filter((item) => item.course !== "drink");
   const buttons = foods
-    .map((item) => `<button type="button" data-item="${escapeHtml(item.id)}">${escapeHtml(item.name)} <small>$${item.price}</small></button>`)
+    .map((item) => `<button type="button" data-item="${escapeHtml(item.id)}">${escapeHtml(item.name)} <small>${escapeHtml(item.course)} · $${item.price}</small></button>`)
     .join("");
   return `<!DOCTYPE html>
 <html lang="en">
@@ -30,7 +30,7 @@ export function renderPos(menu: CharcoalMenu): string {
   <header>
     <p class="banner">Toast simulator. Not connected to Toast.</p>
     <h1>Charcoal Bar order entry</h1>
-    <p>Same menu as Elena and the pass. <a href="/pass">Open the pass</a></p>
+    <p>Same menu as Elena and the pass. Dine-in checks are coursed: apps fire first, mains wait until the apps are cleared. <a href="/pass">Open the pass</a></p>
   </header>
   <main>
     <label>Table <input id="table" value="12" /></label>
