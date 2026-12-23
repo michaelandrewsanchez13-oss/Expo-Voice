@@ -20,7 +20,8 @@
     "sim:earpiece": "tsx src/sim/earpiece-cli.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "qa:live": "tsx scripts/qa-live-call.ts"
+    "qa:live": "tsx scripts/qa-live-call.ts",
+    "review:calls": "tsx scripts/review-calls.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.71.0",

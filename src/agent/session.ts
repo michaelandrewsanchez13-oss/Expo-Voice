@@ -64,6 +64,8 @@ export class CallSession implements DialogueHost {
   private epoch = 0;
   private inSay = false;
   private bargeText: string | null = null;
+  /** Incremented whenever a model turn fails and the built-in host answers instead. */
+  fallbackCount = 0;
 
   constructor(options: SessionOptions) {
     this.restaurant = options.restaurant;
@@ -140,6 +142,7 @@ export class CallSession implements DialogueHost {
       this.persist();
       return { text, handoff: aborted ? null : this.pendingHandoff, streamed: result.streamed, aborted };
     } catch (error) {
+      this.fallbackCount += 1;
       console.error("Expo Voice turn failed, falling back to local host", error instanceof Error ? error.message : error);
       if (this.model) {
         try {

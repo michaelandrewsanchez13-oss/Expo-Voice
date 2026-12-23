@@ -5,3 +5,5 @@ data/store.json
 data/*.tmp
 *.log
 .DS_Store
+review-reports/
+reports/

@@ -9,6 +9,7 @@ import { runScenario } from "./simulator/run.js";
 import type { SmsSender } from "./sms.js";
 import type { Store } from "./store.js";
 import { requestBase, validWebhook } from "./voice/signature.js";
+import { callRecorder } from "./review/store.js";
 import { dialEarpiece } from "./earpiece/dial.js";
 import { EarpieceHub, playPeak } from "./earpiece/hub.js";
 import { isEarRole, type EarRole } from "./earpiece/roles.js";
@@ -292,6 +293,14 @@ export function createApp(deps: AppDeps): express.Express {
     } catch (error) {
       res.status(400).json({ error: error instanceof Error ? error.message : "Call failed." });
     }
+  });
+
+  app.get("/api/calls/recent", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).json({ error: "unauthorized" });
+      return;
+    }
+    res.set("Cache-Control", "no-store").json({ calls: callRecorder.recent() });
   });
 
   app.get("/pass", (req, res) => {

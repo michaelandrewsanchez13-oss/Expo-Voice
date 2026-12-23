@@ -11,6 +11,7 @@ import type { CanonicalOrder } from "../pos/order.js";
 import { TwilioSpeaker, playbackWaitMs } from "./speaker.js";
 import { validSocket } from "./signature.js";
 import { mountWebSocket } from "./wsRouter.js";
+import { callRecorder, type CallRecorder } from "../review/store.js";
 
 export type RelayDeps = {
   env: Env;
@@ -21,6 +22,7 @@ export type RelayDeps = {
   kitchen?: KitchenNotifier | null;
   expo?: { accept(order: CanonicalOrder): void } | null;
   now?: () => Date;
+  recorder?: CallRecorder;
 };
 
 type RelayMessage = {
@@ -53,6 +55,24 @@ export function attachRelay(server: Server, deps: RelayDeps): WebSocketServer {
 }
 
 function bindSocket(socket: WebSocket, deps: RelayDeps): void {
+  const recorder = deps.recorder ?? callRecorder;
+  const record = (entry: Record<string, unknown>) => {
+    logTurn(entry);
+    const tag = String(entry.call ?? "none");
+    recorder.turn(tag, {
+      turn: Number(entry.turn ?? 0),
+      heard: String(entry.heard ?? ""),
+      replied: String(entry.replied ?? ""),
+      ms: Number(entry.ms ?? 0),
+      tools: Array.isArray(entry.tools) ? (entry.tools as string[]) : [],
+      ...(typeof entry.provider === "string" ? { provider: entry.provider } : {}),
+      ...(typeof entry.streamed === "boolean" ? { streamed: entry.streamed } : {}),
+      ...(entry.queued ? { queued: true } : {}),
+      ...(entry.ignoredFiller ? { ignoredFiller: true } : {}),
+      ...(entry.interrupted ? { interrupted: true } : {}),
+      ...(entry.fallback ? { fallback: true } : {}),
+    });
+  };
   let session: CallSession | null = null;
   let generation = 0;
   let turnInFlight = false;
@@ -74,6 +94,10 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
       code,
       reason: reason.toString() || undefined,
     });
+    if (session) {
+      const summary = recorder.end(callTag(session.callSid));
+      if (summary) console.log(`CALL_END ${JSON.stringify(summary)}`);
+    }
     session?.finish();
   });
 
@@ -102,6 +126,7 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
       });
       deps.registry.set(callSid, session);
       console.log("ConversationRelay setup ready", { callSid, provider: deps.model?.provider ?? "local" });
+      if (message.connectionType !== "reconnect") recorder.start(callTag(callSid));
       return;
     }
     if (!session) return;
@@ -131,11 +156,11 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
   async function onPrompt(text: string, lang?: string): Promise<void> {
     if (turnInFlight && !speechStarted) {
       if (isFiller(text)) {
-        logTurn({ call: callTag(session?.callSid), turn: turnNumber, heard: text, replied: "", ms: 0, tools: [], ignoredFiller: true });
+        record({ call: callTag(session?.callSid), turn: turnNumber, heard: text, replied: "", ms: 0, tools: [], ignoredFiller: true });
         return;
       }
       queued = queued ? { text: `${queued.text} ${text}`, lang: lang ?? queued.lang } : { text, lang };
-      logTurn({ call: callTag(session?.callSid), turn: turnNumber, heard: text, replied: "", ms: 0, tools: [], queued: true });
+      record({ call: callTag(session?.callSid), turn: turnNumber, heard: text, replied: "", ms: 0, tools: [], queued: true });
       return;
     }
     await respond(text, lang);
@@ -151,6 +176,7 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
     if (!current) return;
     const startedAt = Date.now();
     const traceStart = current.toolTrace.length;
+    const fallbackStart = current.fallbackCount;
     const turn = ++turnNumber;
     const switched = current.noteLanguage(text, detected);
     if (switched && socket.readyState === socket.OPEN) {
@@ -173,11 +199,11 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
     const tools = current.toolTrace.slice(traceStart).map((entry) => entry.name);
     if (mine !== generation || result.aborted) {
       speaker.cancel();
-      logTurn({ call: callTag(current.callSid), turn, heard: text, replied: result.text, ms: Date.now() - startedAt, tools, interrupted: true });
+      record({ call: callTag(current.callSid), turn, heard: text, replied: result.text, ms: Date.now() - startedAt, tools, interrupted: true, fallback: current.fallbackCount > fallbackStart });
       return;
     }
     speaker.finish(result.text, result.streamed);
-    logTurn({
+    record({
       call: callTag(current.callSid),
       turn,
       heard: text,
@@ -187,6 +213,7 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
       provider: deps.model?.provider ?? "local",
       streamed: result.streamed,
       queued: Boolean(flags.queued),
+      fallback: current.fallbackCount > fallbackStart,
     });
     if (!result.handoff || socket.readyState !== socket.OPEN) return;
     await delay(playbackWaitMs(result.text));
@@ -202,6 +229,7 @@ function callTag(callSid: string | undefined): string {
 function logTurn(entry: Record<string, unknown>): void {
   console.log(`TURN ${JSON.stringify(entry)}`);
 }
+
 
 const FILLER = /^(hello|hi|hey|yeah|yes|yep|ok|okay|uh|um|hmm|huh|what|sorry|you there|are you there|still there)\??$/i;
 
