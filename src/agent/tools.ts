@@ -149,7 +149,7 @@ export const toolSpecs: ToolSpec[] = [
   {
     name: "submit_order",
     description:
-      "Price and send a takeout or drive-thru order to the kitchen. Set callerConfirmed true only after the caller agrees to the read-back. This does not text the guest.",
+      "Price and send a takeout or drive-thru order to the kitchen. For takeout, send it as soon as you have the items and the caller's name; do not ask permission. Pickup is always in 15 to 30 minutes. This does not text the guest.",
     parameters: {
       ...objectSchema,
       properties: {
@@ -184,7 +184,7 @@ export const toolSpecs: ToolSpec[] = [
           },
         },
       },
-      required: ["service", "callerConfirmed", "lines"],
+      required: ["service", "lines"],
     },
   },
   {

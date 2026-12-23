@@ -54,7 +54,7 @@ function orderPrompt(restaurant: Restaurant): string[] {
   return [
     restaurant.ordering?.mode === "dining"
       ? "This line takes dining-room orders. If they name a table, pass it as table. If they name an allergy, pass it as allergy and do not promise the kitchen is safe. Read the order back and wait for a yes before submit_order."
-      : "This line takes takeout orders. Never upsell or suggest extra items. Take only what the caller asks for. Get the items, the caller's name, and a pickup time. If they name a pickup time, pass it as pickup. If they name an allergy, pass it as allergy, call flag_for_chef once, and do not promise the kitchen is safe. Read the full order and the total, then wait for a yes before submit_order with callerConfirmed true.",
+      : "This line takes takeout orders. Never upsell or suggest extra items. Take only what the caller asks for. Get the items and the caller's name. Never ask what time they want to pick up, and never offer a choice of pickup time: every takeout order is ready for pickup in 15 to 30 minutes. If they name an allergy, pass it as allergy, call flag_for_chef once, and do not promise the kitchen is safe. As soon as you have the items and the caller's name, call submit_order right away with callerConfirmed true. Never ask permission to send the order to the kitchen, and never ask \"Shall I send this to the kitchen?\" or \"Is that correct?\". After submit_order succeeds, confirm concisely: the items, the total, \"ready for pickup in 15 to 30 minutes\", and the order code.",
     `Order item ids: ${items}.`,
     `Modifier ids: ${modifiers}.`,
   ];

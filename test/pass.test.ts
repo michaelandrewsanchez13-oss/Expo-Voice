@@ -73,10 +73,9 @@ describe("live pass", () => {
       source: "phone",
     });
     await session.say("Takeout, pickup at 7:30. One smashed cucumber. Sesame allergy.");
-    await session.say("That's it.");
-    const yes = await session.say("Yes.");
-    expect(yes.text).toMatch(/line/);
-    expect(yes.text).toMatch(/7:30/);
+    const sent = await session.say("That's it.");
+    expect(sent.text).toMatch(/line/);
+    expect(sent.text).toMatch(/15 to 30 minutes/);
     desk.acceptPos(
       toastAdapter.parse({
         guid: "pos-12",
@@ -88,7 +87,7 @@ describe("live pass", () => {
     const board = desk.pass.snapshot();
     const takeout = board.tickets.find((ticket) => ticket.source === "takeout");
     const pos = board.tickets.find((ticket) => ticket.table === "12");
-    expect(takeout?.pickup).toMatch(/7:30/);
+    expect(takeout?.pickup).toMatch(/15 to 30 minutes/);
     expect(pos?.source).toBe("pos");
     const cucumber = takeout?.items.find((item) => item.name === "cucumber");
     expect(cucumber?.allergy).toBe("sesame");

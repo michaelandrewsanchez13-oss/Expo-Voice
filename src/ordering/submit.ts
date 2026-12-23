@@ -18,6 +18,8 @@ type SubmitContext = {
   expo?: { accept(order: CanonicalOrder): void } | null;
 };
 
+export const TAKEOUT_PICKUP = "in 15 to 30 minutes";
+
 const lineSchema = z.object({
   itemId: z.string().min(1),
   quantity: z.number().int().positive().max(20),
@@ -27,7 +29,7 @@ const lineSchema = z.object({
 
 const orderSchema = z.object({
   service: z.enum(["takeout", "drive-thru"]),
-  callerConfirmed: z.boolean(),
+  callerConfirmed: z.boolean().optional(),
   table: z.string().optional(),
   allergy: z.string().optional(),
   pickup: z.string().optional(),
@@ -39,9 +41,6 @@ export async function submitOrder(raw: unknown, ctx: SubmitContext): Promise<Rec
   if (!catalog) return { ok: false, error: "ordering_disabled", message: "This restaurant does not take counter orders on the phone." };
   const parsed = orderSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "invalid_arguments", message: parsed.error.issues.map((issue) => issue.message).join(" ") };
-  if (!parsed.data.callerConfirmed) {
-    return { ok: false, error: "caller_has_not_confirmed", message: "Read the order back and wait for a yes before sending it to the kitchen." };
-  }
   const lines: Line[] = [];
   for (const line of parsed.data.lines) {
     if (!catalog.byId.has(line.itemId)) return { ok: false, error: "unknown_item", message: `Unknown item ${line.itemId}` };
@@ -84,7 +83,7 @@ export async function submitOrder(raw: unknown, ctx: SubmitContext): Promise<Rec
     externalId: ticket.id,
     source: dining ? "phone" : parsed.data.service === "takeout" ? "takeout" : "phone",
     table: parsed.data.table?.trim() || (dining ? "phone" : parsed.data.service === "takeout" ? "pickup" : "phone"),
-    pickup: parsed.data.pickup,
+    pickup: parsed.data.service === "takeout" && !dining ? TAKEOUT_PICKUP : parsed.data.pickup,
     items: lines.map((line) => ({
       itemId: line.itemId,
       quantity: line.quantity,

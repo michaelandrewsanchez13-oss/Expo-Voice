@@ -39,7 +39,7 @@ export class OrderTaker {
     return this.build(text);
   }
 
-  private answerTable(text: string): string {
+  private async answerTable(text: string): Promise<string> {
     const table = text.match(/\b(\d{1,3}|[a-z]\d+)\b/i);
     if (!table) return "Which table number?";
     this.table = table[1];
@@ -64,7 +64,7 @@ export class OrderTaker {
     return readback(this.lines, this.catalog, this.service);
   }
 
-  private build(text: string): string {
+  private async build(text: string): Promise<string> {
     this.note(text);
     const before = signature(this.lines);
     const next = applyUtterance(cloneLines(this.lines), text, this.catalog);
@@ -75,12 +75,14 @@ export class OrderTaker {
     return this.lines.length ? "Anything else?" : this.catalog.dining ? "What should I send to the kitchen?" : "Tell me the burgers, fries, shakes, or sodas.";
   }
 
-  private finish(): string {
+  private async finish(): Promise<string> {
     if (!this.lines.length) return "What would you like?";
     if (this.catalog.dining && !this.table) {
       this.phase = "table";
       return "Which table is this for?";
     }
+    // Takeout goes straight to the kitchen: no permission question, pickup is always 15 to 30 minutes.
+    if (this.service === "takeout" && !this.catalog.dining && this.host.restaurant.id === "charcoal-bar") return this.submit();
     this.phase = "confirm";
     return readback(this.lines, this.catalog, this.service);
   }
@@ -106,7 +108,7 @@ export class OrderTaker {
     });
     if (result.ok !== true) return String(result.message ?? "I couldn't send that to the kitchen.");
     this.phase = "done";
-    if (this.service === "takeout") return `Ticket ${String(result.code)} is on the line${this.pickup ? ` for pickup at ${this.pickup}` : ""}.`;
+    if (this.service === "takeout") return `Ticket ${String(result.code)} is on the line, ready for pickup in 15 to 30 minutes.`;
     if (this.catalog.dining) return `Ticket ${String(result.code)} is on the pass${this.table ? ` for table ${this.table}` : ""}.`;
     const where = this.service === "drive-thru" ? "at the window" : "at the counter";
     return `Ticket ${String(result.code)}. We'll call it ${where}.`;

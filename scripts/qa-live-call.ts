@@ -259,9 +259,7 @@ async function main(): Promise<void> {
     [
       { say: "I'd like to place a takeout order." },
       { say: "One karaage please. I have a sesame allergy.", fillerAfterMs: 300 },
-      { say: "My name is QA Test Takeout, pickup at 7:30." },
-      { say: "Yes, that's correct.", action: true },
-      { say: "Yes.", action: true },
+      { say: "My name is QA Test Takeout.", action: true },
     ],
     turns,
   );
@@ -270,7 +268,9 @@ async function main(): Promise<void> {
   const bText = turns.filter((t) => t.scenario === "B reservation").map((t) => t.replied).join(" ");
   const cText = turns.filter((t) => t.scenario === "C takeout+allergy+filler").map((t) => t.replied).join(" ");
   const bOk = /confirm|booked|reservation is|all set|see you/i.test(bText) && !/sorry|couldn't|can't/i.test(bText.split(/confirm|booked/i)[1] ?? "");
-  const cOk = /\b[A-Z]{2}-[A-Z0-9]{4}\b|confirmed|order is in|sent/i.test(cText);
+  const cOk = /\b[A-Z]{2}-[A-Z0-9]{4}\b/.test(cText);
+  const cWindow = /15 (to|-|–) 30 minutes|fifteen to thirty minutes/i.test(cText);
+  const cNoAsk = !/what time|pickup time|shall i (send|submit|place)|is that correct|send (this|it) to the kitchen\?/i.test(cText);
   const fillerTurn = turns.find((t) => t.fillerDuring);
   const fillerOk = Boolean(fillerTurn && fillerTurn.replied && !/^\(/.test(fillerTurn.replied));
 
@@ -281,8 +281,10 @@ async function main(): Promise<void> {
   console.log(`Turns: ${turns.length}, failed checks: ${failed}`);
   console.log(`Reservation confirmed: ${bOk ? "PASS" : "FAIL"}`);
   console.log(`Takeout confirmed: ${cOk ? "PASS" : "FAIL"}`);
+  console.log(`Takeout quoted 15 to 30 minutes: ${cWindow ? "PASS" : "FAIL"}`);
+  console.log(`Takeout never asked pickup time or permission: ${cNoAsk ? "PASS" : "FAIL"}`);
   console.log(`Reply survived "hello?" filler mid-turn: ${fillerOk ? "PASS" : "FAIL"}`);
-  const ok = failed === 0 && bOk && cOk && fillerOk;
+  const ok = failed === 0 && bOk && cOk && cWindow && cNoAsk && fillerOk;
   console.log(`OVERALL: ${ok ? "PASS" : "FAIL"}`);
   process.exit(ok ? 0 : 1);
 }
