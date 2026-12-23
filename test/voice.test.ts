@@ -19,7 +19,7 @@ describe("Elena ConversationRelay voice", () => {
     expect(xml).toContain('transcriptionProvider="Deepgram"');
     expect(xml).toContain('speechModel="nova-3-general"');
     expect(xml).toContain('<Language code="en-US" ttsProvider="ElevenLabs" voice="21m00Tcm4TlvDq8ikWAM-v4"');
-    expect(xml).toContain("<Failover />");
+    expect(xml).not.toContain("<Failover");
     expect(xml).toContain('welcomeGreeting="Charcoal Bar, Palm Desert, this is Elena speaking, how may I help you?"');
   });
 

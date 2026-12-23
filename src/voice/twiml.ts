@@ -28,7 +28,6 @@ export function buildConversationRelayTwiml(input: {
       ${languageNoun(english, "en-US,es-US")}
       ${languageNoun(spanish, "mesa, alergia, reserva, horario")}
       <Parameter name="restaurantId" value="${escapeXml(input.restaurant.id)}" />
-      <Failover />
     </ConversationRelay>
   </Connect>
 </Response>`;
