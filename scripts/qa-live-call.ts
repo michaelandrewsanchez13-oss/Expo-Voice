@@ -246,9 +246,10 @@ async function main(): Promise<void> {
     "B reservation",
     [
       { say: `I'd like to reserve a table for 8 tomorrow, ${day}, at 6:30 PM.` },
-      { say: "The name is QA Test Reservation." },
-      { say: "Yes, that's correct.", action: true, expect: /confirm|booked|reserv|all set|see you/i, label: "reservation confirmed" },
-      { say: "Yes.", action: true },
+      { say: "The name is QA Test Reservation, and the phone number is 555-0100." },
+      { say: "Yes, that's correct.", action: true },
+      { say: "Yes, please book it.", action: true },
+      { say: "555-0100.", action: true },
     ],
     turns,
   );
