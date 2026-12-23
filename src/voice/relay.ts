@@ -55,6 +55,9 @@ export function attachRelay(server: Server, deps: RelayDeps): WebSocketServer {
 function bindSocket(socket: WebSocket, deps: RelayDeps): void {
   let session: CallSession | null = null;
   let generation = 0;
+  let turnInFlight = false;
+  let speechStarted = false;
+  let queued: { text: string; lang?: string } | null = null;
 
   socket.on("message", (raw) => {
     void handleMessage(String(raw)).catch((error) => {
@@ -119,11 +122,33 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
           lang: message.lang ?? "unknown",
           chars: text.length,
         });
-        await respond(text, message.lang);
+        await onPrompt(text, message.lang);
       }
       return;
     }
     if (message.type === "error") console.error("ConversationRelay error", message.description ?? "");
+  }
+
+  // Serialize caller turns. A prompt that lands while a reply is still being prepared
+  // (no TTS sent yet) must not cancel it: short filler/noise ("hello?", "yeah") is dropped,
+  // and a real follow-up is queued and answered right after the current reply is sent.
+  async function onPrompt(text: string, lang?: string): Promise<void> {
+    if (turnInFlight && !speechStarted) {
+      if (isFiller(text)) {
+        console.log("ConversationRelay prompt ignored while reply pending", { callSid: session?.callSid ?? "none", chars: text.length });
+        return;
+      }
+      queued = queued ? { text: `${queued.text} ${text}`, lang: lang ?? queued.lang } : { text, lang };
+      console.log("ConversationRelay prompt queued while reply pending", { callSid: session?.callSid ?? "none", chars: text.length });
+      return;
+    }
+    await respond(text, lang);
+    while (queued && socket.readyState === socket.OPEN) {
+      const next = queued;
+      queued = null;
+      console.log("ConversationRelay answering queued prompt", { callSid: session?.callSid ?? "none", chars: next.text.length });
+      await respond(next.text, next.lang);
+    }
   }
 
   async function respond(text: string, detected?: string): Promise<void> {
@@ -135,11 +160,19 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
       socket.send(JSON.stringify({ type: "language", ttsLanguage: switched === "es" ? "es-US" : "en-US" }));
     }
     const mine = ++generation;
+    turnInFlight = true;
+    speechStarted = false;
     const speaker = new TwilioSpeaker((payload) => {
       if (mine !== generation || socket.readyState !== socket.OPEN) return;
+      speechStarted = true;
       socket.send(JSON.stringify(payload));
     });
-    const result = await current.say(text, (chunk) => speaker.push(chunk));
+    let result: Awaited<ReturnType<CallSession["say"]>>;
+    try {
+      result = await current.say(text, (chunk) => speaker.push(chunk));
+    } finally {
+      if (mine === generation) turnInFlight = false;
+    }
     if (mine !== generation || result.aborted) {
       speaker.cancel();
       return;
@@ -156,6 +189,13 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
     if (mine !== generation || socket.readyState !== socket.OPEN) return;
     socket.send(JSON.stringify({ type: "end", handoffData: JSON.stringify(result.handoff) }));
   }
+}
+
+const FILLER = /^(hello|hi|hey|yeah|yes|yep|ok|okay|uh|um|hmm|huh|what|sorry|you there|are you there|still there)\??$/i;
+
+export function isFiller(text: string): boolean {
+  const trimmed = text.trim().replace(/[.!,]+$/g, "");
+  return trimmed.length <= 12 && (FILLER.test(trimmed) || trimmed.split(/\s+/).length <= 2);
 }
 
 function delay(ms: number): Promise<void> {

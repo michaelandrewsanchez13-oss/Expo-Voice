@@ -44,11 +44,32 @@ export function createToolModel(env: Env, clients?: { openai?: LooseClient; anth
   if (choice === "gemini") {
     const client =
       clients?.openai ??
-      (new OpenAI({ apiKey: env.geminiKey ?? "", baseURL: GEMINI_OPENAI_BASE_URL, timeout: 12_000, maxRetries: 1 }) as unknown as LooseClient);
-    return new OpenAiModel(client, env.geminiModel, "gemini");
+      (new OpenAI({ apiKey: env.geminiKey ?? "", baseURL: GEMINI_OPENAI_BASE_URL, timeout: 8_000, maxRetries: 0 }) as unknown as LooseClient);
+    return new OpenAiModel(withFastRateLimitRetry(client), env.geminiModel, "gemini");
   }
   const client = clients?.anthropic ?? (new Anthropic({ apiKey: env.anthropicKey ?? "" }) as unknown as LooseAnthropic);
   return new AnthropicModel(client, env.anthropicModel);
+}
+
+/** Gemini free tier 429s: retry once after a short pause instead of the SDK's long backoff. */
+export function withFastRateLimitRetry(client: LooseClient, pauseMs = 400): LooseClient {
+  return {
+    chat: {
+      completions: {
+        create: async (body) => {
+          try {
+            return await client.chat.completions.create(body);
+          } catch (error) {
+            const status = (error as { status?: number }).status;
+            if (status !== 429) throw error;
+            console.error("Gemini rate limited (429), retrying once", { pauseMs });
+            await new Promise((resolve) => setTimeout(resolve, pauseMs));
+            return client.chat.completions.create(body);
+          }
+        },
+      },
+    },
+  };
 }
 
 export class OpenAiModel implements ToolModel {

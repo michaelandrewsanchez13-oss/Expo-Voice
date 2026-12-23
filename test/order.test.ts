@@ -15,10 +15,9 @@ describe("counter orders", () => {
       "no onions on the second one",
       "actually make that two",
       "that's it",
-      "no thanks",
       "yes",
     ]);
-    expect(replies.filter((reply) => /want fries with that/i.test(reply))).toHaveLength(1);
+    expect(replies.some((reply) => /want fries|with that\?/i.test(reply))).toBe(false);
     expect(replies.some((reply) => /should i place that/i.test(reply))).toBe(true);
     expect(ticket?.service).toBe("takeout");
     expect(
@@ -36,8 +35,7 @@ describe("counter orders", () => {
     const store = Store.memory();
     const session = new CallSession({ restaurant: place, store, now: NOW, source: "simulator" });
     await session.say("can I get a three by three lettuce wrap and a large cola for the drive thru");
-    await session.say("that's it");
-    const readback = await session.say("no thanks");
+    const readback = await session.say("that's it");
     expect(readback.text).toMatch(/should i place that/i);
     expect(store.orders).toHaveLength(0);
     await session.say("yes");

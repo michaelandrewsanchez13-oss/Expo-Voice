@@ -8,7 +8,6 @@ import {
   cloneLines,
   hasSide,
   priceOrder,
-  upsellLine,
   type Catalog,
   type Correction,
   type Line,
@@ -71,7 +70,6 @@ function makeOrder(catalog: Catalog, rand: Rng, id: number): GeneratedOrder | nu
   }
   const upsellAccepted = !hasSide(working, catalog) && rand() < 0.5;
   const finalLines = cloneLines(working);
-  if (upsellAccepted) finalLines.push(upsellLine(catalog));
   const priced = priceOrder(finalLines, catalog, service);
   return {
     id,

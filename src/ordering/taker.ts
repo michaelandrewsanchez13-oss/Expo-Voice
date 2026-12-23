@@ -1,9 +1,9 @@
 import { isNo, isYes } from "../agent/extract.js";
 import type { Restaurant } from "../restaurant.js";
-import { catalogFrom, cloneLines, hasSide, readback, upsellLine, type Catalog, type Line, type ServiceMode } from "./model.js";
+import { catalogFrom, cloneLines, readback, type Catalog, type Line, type ServiceMode } from "./model.js";
 import { applyUtterance, isDone, utteranceHasItem } from "./parse.js";
 
-type Phase = "building" | "table" | "upsell" | "confirm" | "done";
+type Phase = "building" | "table" | "confirm" | "done";
 
 export type OrderHost = {
   restaurant: Restaurant;
@@ -14,7 +14,6 @@ export class OrderTaker {
   private lines: Line[] = [];
   private service: ServiceMode = "takeout";
   private phase: Phase = "building";
-  private upsold = false;
   private table = "";
   private allergy = "";
   private pickup = "";
@@ -31,13 +30,11 @@ export class OrderTaker {
       this.lines = [];
       this.service = "takeout";
       this.phase = "building";
-      this.upsold = false;
       this.table = "";
       this.allergy = "";
       this.pickup = "";
     }
     if (this.phase === "table") return this.answerTable(text);
-    if (this.phase === "upsell") return this.answerUpsell(text);
     if (this.phase === "confirm") return this.answerConfirm(text);
     return this.build(text);
   }
@@ -47,13 +44,6 @@ export class OrderTaker {
     if (!table) return "Which table number?";
     this.table = table[1];
     return this.finish();
-  }
-
-  private answerUpsell(text: string): string {
-    this.upsold = true;
-    if (!isNo(text)) this.lines.push(upsellLine(this.catalog));
-    this.phase = "confirm";
-    return readback(this.lines, this.catalog, this.service);
   }
 
   private async answerConfirm(text: string): Promise<string> {
@@ -90,10 +80,6 @@ export class OrderTaker {
     if (this.catalog.dining && !this.table) {
       this.phase = "table";
       return "Which table is this for?";
-    }
-    if (!this.upsold && !hasSide(this.lines, this.catalog)) {
-      this.phase = "upsell";
-      return this.catalog.upsellPrompt;
     }
     this.phase = "confirm";
     return readback(this.lines, this.catalog, this.service);

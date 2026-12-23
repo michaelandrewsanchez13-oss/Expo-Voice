@@ -20,7 +20,7 @@ describe("ConversationRelay upgrade routing & signature validation", () => {
   it("handles /voice/relay setup and prompt when /earpiece/relay is mounted on the same HTTP server", async () => {
     const env = loadEnv({ SKIP_TWILIO_SIGNATURE: "true", STORE_PATH: "" });
     const restaurant = loadRestaurant("restaurants/charcoal-service.yaml");
-    expect(restaurant.greeting).toBe("Hello, Charcoal Bar, Elena speaking, how may I help you?");
+    expect(restaurant.greeting).toBe("Charcoal Bar, Palm Desert, this is Elena speaking, how may I help you?");
 
     const store = new Store();
     const registry = new SessionRegistry();

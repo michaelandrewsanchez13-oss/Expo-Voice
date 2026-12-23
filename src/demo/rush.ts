@@ -59,7 +59,6 @@ export async function playServiceRush(desk: ServiceDesk) {
   const turns = [
     "Takeout, pickup at 7:30. One smashed cucumber. Sesame allergy.",
     "That's it.",
-    "No.",
     "Yes.",
   ];
   const transcript: string[] = [];

@@ -74,7 +74,6 @@ describe("live pass", () => {
     });
     await session.say("Takeout, pickup at 7:30. One smashed cucumber. Sesame allergy.");
     await session.say("That's it.");
-    await session.say("No.");
     const yes = await session.say("Yes.");
     expect(yes.text).toMatch(/line/);
     expect(yes.text).toMatch(/7:30/);
