@@ -10,6 +10,7 @@ import type { KitchenNotifier } from "../ordering/kitchen.js";
 import type { CanonicalOrder } from "../pos/order.js";
 import { TwilioSpeaker, playbackWaitMs } from "./speaker.js";
 import { validSocket } from "./signature.js";
+import { mountWebSocket } from "./wsRouter.js";
 
 export type RelayDeps = {
   env: Env;
@@ -37,12 +38,15 @@ type RelayMessage = {
 };
 
 export function attachRelay(server: Server, deps: RelayDeps): WebSocketServer {
-  const wss = new WebSocketServer({ server, path: "/voice/relay" });
+  const wss = new WebSocketServer({ noServer: true });
+  mountWebSocket(server, "/voice/relay", wss);
   wss.on("connection", (socket, request) => {
     if (!validSocket(request, deps.env)) {
+      console.error("ConversationRelay rejected connection: invalid signature", { path: request.url ?? "" });
       socket.close(1008, "invalid signature");
       return;
     }
+    console.log("ConversationRelay connected", { path: request.url ?? "/voice/relay" });
     bindSocket(socket, deps);
   });
   return wss;
@@ -57,7 +61,15 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
       console.error("ConversationRelay message failed", error instanceof Error ? error.message : error);
     });
   });
-  socket.on("close", () => {
+  socket.on("error", (error) => {
+    console.error("ConversationRelay socket error", error instanceof Error ? error.message : error);
+  });
+  socket.on("close", (code, reason) => {
+    console.log("ConversationRelay closed", {
+      callSid: session?.callSid ?? "none",
+      code,
+      reason: reason.toString() || undefined,
+    });
     session?.finish();
   });
 
@@ -68,6 +80,7 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
       const existing = deps.registry.get(callSid);
       if (existing && message.connectionType === "reconnect") {
         session = existing;
+        console.log("ConversationRelay setup reconnected", { callSid });
         return;
       }
       session = new CallSession({
@@ -84,6 +97,7 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
         expo: deps.expo ?? null,
       });
       deps.registry.set(callSid, session);
+      console.log("ConversationRelay setup ready", { callSid, provider: deps.model?.provider ?? "local" });
       return;
     }
     if (!session) return;
@@ -99,7 +113,14 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
     if (message.type === "prompt") {
       if (message.last === false) return;
       const text = message.voicePrompt?.trim() ?? "";
-      if (text) await respond(text, message.lang);
+      if (text) {
+        console.log("ConversationRelay prompt", {
+          callSid: session.callSid,
+          lang: message.lang ?? "unknown",
+          chars: text.length,
+        });
+        await respond(text, message.lang);
+      }
       return;
     }
     if (message.type === "error") console.error("ConversationRelay error", message.description ?? "");
@@ -108,6 +129,7 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
   async function respond(text: string, detected?: string): Promise<void> {
     const current = session;
     if (!current) return;
+    const startedAt = Date.now();
     const switched = current.noteLanguage(text, detected);
     if (switched && socket.readyState === socket.OPEN) {
       socket.send(JSON.stringify({ type: "language", ttsLanguage: switched === "es" ? "es-US" : "en-US" }));
@@ -123,6 +145,12 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
       return;
     }
     speaker.finish(result.text, result.streamed);
+    console.log("ConversationRelay reply sent", {
+      callSid: current.callSid,
+      streamed: result.streamed,
+      ms: Date.now() - startedAt,
+      chars: result.text.length,
+    });
     if (!result.handoff || socket.readyState !== socket.OPEN) return;
     await delay(playbackWaitMs(result.text));
     if (mine !== generation || socket.readyState !== socket.OPEN) return;

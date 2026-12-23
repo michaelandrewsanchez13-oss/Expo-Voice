@@ -38,13 +38,13 @@ export function createToolModel(env: Env, clients?: { openai?: LooseClient; anth
   const choice = resolvedProvider(env);
   if (choice === "local") return null;
   if (choice === "openai") {
-    const client = clients?.openai ?? (new OpenAI({ apiKey: env.openAiKey ?? "" }) as unknown as LooseClient);
+    const client = clients?.openai ?? (new OpenAI({ apiKey: env.openAiKey ?? "", timeout: 12_000, maxRetries: 1 }) as unknown as LooseClient);
     return new OpenAiModel(client, env.openAiModel);
   }
   if (choice === "gemini") {
     const client =
       clients?.openai ??
-      (new OpenAI({ apiKey: env.geminiKey ?? "", baseURL: GEMINI_OPENAI_BASE_URL }) as unknown as LooseClient);
+      (new OpenAI({ apiKey: env.geminiKey ?? "", baseURL: GEMINI_OPENAI_BASE_URL, timeout: 12_000, maxRetries: 1 }) as unknown as LooseClient);
     return new OpenAiModel(client, env.geminiModel, "gemini");
   }
   const client = clients?.anthropic ?? (new Anthropic({ apiKey: env.anthropicKey ?? "" }) as unknown as LooseAnthropic);

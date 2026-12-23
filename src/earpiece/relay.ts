@@ -2,6 +2,7 @@ import type { Server } from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
 import type { Env } from "../env.js";
 import { validSocket } from "../voice/signature.js";
+import { mountWebSocket } from "../voice/wsRouter.js";
 import type { EarpieceHub } from "./hub.js";
 import { isEarRole, type EarRole } from "./roles.js";
 
@@ -15,9 +16,11 @@ type RelayMessage = {
 /** One ConversationRelay socket per earbud. Text is sent only to that station's sockets. */
 export function attachEarpiece(server: Server, hub: EarpieceHub | (() => EarpieceHub), env: Env): WebSocketServer {
   const current = () => (typeof hub === "function" ? hub() : hub);
-  const wss = new WebSocketServer({ server, path: "/earpiece/relay" });
+  const wss = new WebSocketServer({ noServer: true });
+  mountWebSocket(server, "/earpiece/relay", wss);
   wss.on("connection", (socket, request) => {
     if (!validSocket(request, env)) {
+      console.error("Earpiece relay rejected connection: invalid signature");
       socket.close(1008, "invalid signature");
       return;
     }

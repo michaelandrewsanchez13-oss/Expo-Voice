@@ -140,7 +140,19 @@ export class CallSession implements DialogueHost {
       this.persist();
       return { text, handoff: aborted ? null : this.pendingHandoff, streamed: result.streamed, aborted };
     } catch (error) {
-      console.error("Expo Voice turn failed", error instanceof Error ? error.message : error);
+      console.error("Expo Voice turn failed, falling back to local host", error instanceof Error ? error.message : error);
+      if (this.model) {
+        try {
+          const fallbackEngine = new LocalDialogue(this);
+          const fallbackResult = await fallbackEngine.handle(userText);
+          this.push("assistant", fallbackResult.text);
+          this.finishOutcome();
+          this.persist();
+          return { text: fallbackResult.text, handoff: this.pendingHandoff, streamed: false, aborted: false };
+        } catch (fallbackError) {
+          console.error("Expo Voice local fallback failed", fallbackError instanceof Error ? fallbackError.message : fallbackError);
+        }
+      }
       const text = "Something went wrong on my side. I can transfer you to the host, or take a message.";
       this.push("assistant", text);
       this.finishOutcome();

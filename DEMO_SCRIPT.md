@@ -12,7 +12,7 @@ Open on `/pass`. Table 4 and table 12 are already on the board from the Toast si
 
 Within the first 15 seconds, the restaurant phone rings.
 
-**Elena:** Charcoal Bar, this is Elena. I can take a takeout order, or help with hours and the menu.
+**Elena:** Hello, Charcoal Bar, Elena speaking, how may I help you?
 
 **Caller:** Takeout, pickup at 7:30. One smashed cucumber. Sesame allergy.
 
