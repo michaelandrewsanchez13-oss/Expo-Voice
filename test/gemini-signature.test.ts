@@ -54,3 +54,43 @@ describe("Gemini thought signatures", () => {
     expect(JSON.stringify(state.messages)).toBe(before);
   });
 });
+
+describe("Gemini parallel tool calls", () => {
+  it("keeps two streamed tool calls separate when they share the same index", async () => {
+    const executed: string[] = [];
+    let step = 0;
+    const client = {
+      chat: {
+        completions: {
+          create: async () => {
+            step += 1;
+            if (step === 1) {
+              return (async function* () {
+                yield { choices: [{ delta: { tool_calls: [{ index: 0, id: "call_a", function: { name: "flag_for_chef", arguments: '{"note":"sesame"}' } }] } }] };
+                yield { choices: [{ delta: { tool_calls: [{ index: 0, id: "call_b", function: { name: "submit_order", arguments: '{"callerConfirmed":true}' } }] } }] };
+              })();
+            }
+            return (async function* () {
+              yield { choices: [{ delta: { content: "Done." } }] };
+            })();
+          },
+        },
+      },
+    };
+    const model = new OpenAiModel(client as never, "gemini-flash-lite-latest", "gemini");
+    const state = { messages: [] as unknown[] };
+    const result = await model.run({
+      restaurant: restaurant(),
+      now: NOW,
+      state,
+      userText: "yes",
+      execute: async (name) => {
+        executed.push(name);
+        return { ok: true };
+      },
+      onDelta: () => {},
+    });
+    expect(executed).toEqual(["flag_for_chef", "submit_order"]);
+    expect(result.text).toBe("Done.");
+  });
+});

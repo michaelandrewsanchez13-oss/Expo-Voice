@@ -196,12 +196,18 @@ export class OpenAiModel implements ToolModel {
       if (!delta) continue;
       if (delta.tool_calls) {
         for (const call of delta.tool_calls) {
-          const slot = calls.get(call.index) ?? { id: "", type: "function" as const, function: { name: "", arguments: "" } };
+          // Gemini can send parallel tool calls that share the same index; a new id means a new call.
+          let key = call.index;
+          const existing = calls.get(key);
+          if (existing && call.id && existing.id && existing.id !== call.id) {
+            key = Math.max(...calls.keys()) + 1;
+          }
+          const slot = calls.get(key) ?? { id: "", type: "function" as const, function: { name: "", arguments: "" } };
           if (call.extra_content !== undefined) slot.extra_content = mergeExtra(slot.extra_content, call.extra_content);
-          if (call.id) slot.id += call.id;
+          if (call.id && !slot.id) slot.id = call.id;
           if (call.function?.name) slot.function.name += call.function.name;
           if (call.function?.arguments) slot.function.arguments += call.function.arguments;
-          calls.set(call.index, slot);
+          calls.set(key, slot);
         }
       }
       if (delta.content) {
