@@ -2,11 +2,22 @@
 
 Expo is the voice of the restaurant, front of house and back of house.
 
-A guest calls. Elena answers, books a table or takes a catering lead, and **nothing is texted until the owner presses Approve.** When that table orders, Expo Kitchen routes every plate and speaks the fire into that cook's earpiece. The cook says "heard." The chef can push a note to one station without the others hearing it.
+A guest calls. Elena answers, books a table or takes a catering lead, and **nothing is texted until the owner presses Approve.** When that table orders, Expo Kitchen routes every plate and speaks the fire into that cook's earpiece. The cook says "heard" (or "oído") to confirm receipt, and on an allergy plate the chef's verification releases it. The chef can push a note to one station without the others hearing it.
 
 This repo is the Track 1 entry for the [Twilio Voice AI Hackathon](https://twilio.devpost.com/) (deadline January 25, 2027). It is MIT licensed. See `LICENSE`.
 
 The sample restaurant, **Mesa Verde**, is fictional: an upscale Californian bistro at 100 Citrus Row in Palm Desert. Swap it for a real restaurant by editing one YAML file.
+
+## Live deployment
+
+Expo Voice is hosted on Render at [https://expo-voice.onrender.com](https://expo-voice.onrender.com). It runs on the free tier, which sleeps after 15 minutes idle, so the first request after a quiet spell can take a minute to wake up. The health check is [https://expo-voice.onrender.com/health](https://expo-voice.onrender.com/health).
+
+- **Phone:** a live Twilio voice number is provisioned, and its webhook is wired to `POST https://expo-voice.onrender.com/voice` through Twilio ConversationRelay with Google voices. No separate ElevenLabs account is used. The number is not published in this repo. It is given to judges in the Devpost submission, or on request.
+- **Model:** the live line uses Google Gemini (`gemini-flash-latest`).
+- **Access:** the owner desk and the service screens (`/`, `/pass`, `/earpiece`, `/kitchen`, and `/pos`) require `DASHBOARD_TOKEN` and return 401 without it. Judges get the access link with the testing number.
+- **Testing so far:** signed webhook testing has passed, and unsigned requests to `POST /voice` are rejected with 403. The first live phone call has not been made yet.
+
+To run your own copy instead, follow [Self-hosting your own copy](#self-hosting-your-own-copy-point-a-twilio-number-at-it) below. That needs your own Twilio account and phone number.
 
 ## If you run the restaurant
 
@@ -90,7 +101,9 @@ The benchmark speaks 1,000 generated orders, then 1,000 from a held-out seed, th
 
 Until Twilio is connected, Approve stays in the queue and the desk says so. Set `DASHBOARD_TOKEN` in `.env` before anyone else can open the link. The desk will tell you if that token is still blank.
 
-## Point a Twilio number at it
+## Self-hosting your own copy: point a Twilio number at it
+
+These steps are for running your own copy. They need your own Twilio account and phone number. The hosted demo above is already connected to its own number.
 
 Twilio hears the caller and speaks the replies ([ConversationRelay](https://www.twilio.com/docs/voice/conversationrelay)). This app decides what to say and which tools to use.
 
@@ -152,7 +165,7 @@ Then open [the pass](http://127.0.0.1:4317/pass). It is laid out for a TV or a t
 
 Charcoal Bar is the owner's Palm Desert draft: Japanese-inspired, cooked on a binchotan konro. The menu and wine list are in `restaurants/charcoal-bar.yaml`. Food prices are placeholders. The pass is [the kitchen board](http://127.0.0.1:4317/kitchen). The earpieces are [the station board](http://127.0.0.1:4317/earpiece).
 
-Each cook wears **one earbud** and stays on a live call. Expo speaks only that station's fires, pickups, and at-risk warnings. All-hands (an 86, a VIP, a big party) go to every ear. An allergy goes to the stations touching that plate, the pass, the sous, and the chef, and the plate cannot fire until someone says "heard." A missed allergy repeats at 20 seconds and escalates to the sous at 40. The chef can type or push-to-talk a note to one station, several, or everyone. Before service, Expo reads each station its part of the lineup: who is on, prep, VIPs, specials, and the 86 list.
+Each cook wears **one earbud** and stays on a live call. Expo speaks only that station's fires, pickups, and at-risk warnings. All-hands (an 86, a VIP, a big party) go to every ear. An allergy goes to the stations touching that plate, the pass, the sous, and the chef, and the plate stays held until the station says "heard" or "oído" and the chef verifies it ("Verify allergy pickup"). "Heard" only confirms receipt. It does not release the plate. A missed allergy repeats at 20 seconds and escalates to the sous at 40. The chef can type or push-to-talk a note to one station, several, or everyone. Before service, Expo reads each station its part of the lineup: who is on, prep, VIPs, specials, and the 86 list.
 
 One ear stays open. Expo does not replace a spoken "hot" or the person beside you.
 
@@ -202,7 +215,7 @@ npm run sim:kitchen
 
 That earlier study is the expediter against first-in-first-out, without the earpiece delay. Ticket accuracy is 100% on both. On 30 train nights Expo gets 99.6% of plates out within 15 minutes (average 5m 36s, 95th 10m 8s). First-in-first-out gets 99.9% (average 4m 46s, 95th 8m 54s). Expo waits so a wave lands together. The limit is one cold cook, about a 5 minute wait before fire. Staff two on cold before adding seats. Details in `sim/results/summary.md`.
 
-### Live phones
+### Live phones (self-hosting your own copy)
 
 1. Twilio account, a voice number, and the ConversationRelay AI addendum accepted in the console.
 2. `.env`: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `PUBLIC_BASE_URL` (https tunnel, no trailing slash), `SKIP_TWILIO_SIGNATURE=false`, `EXPO_TTS_VOICE=en-US-Neural2-F`.
@@ -224,7 +237,7 @@ sequenceDiagram
   participant Caller
   participant Twilio
   participant Expo as Expo Voice
-  participant Model as OpenAI or Anthropic
+  participant Model as Gemini, OpenAI, or Anthropic
   participant Desk as Owner desk
 
   Caller->>Twilio: Dials the restaurant
@@ -258,15 +271,18 @@ They cover a Friday hours question, a closed Monday, parking, a full reservation
 
 Judges should see a live call in the first 15 seconds. [DEMO_SCRIPT.md](DEMO_SCRIPT.md) is the three-minute script. Record it after the Twilio number answers, post it publicly on YouTube, and put the link in the Devpost form. Trim setup and dead air. The written story belongs in [SUBMISSION.md](SUBMISSION.md), not in the video.
 
-## What is still needed before judges can call
+## What judges need to call
 
-The software in this repo runs today. A public phone number does not, until these exist:
+The hosted demo is live on Render, and a Twilio voice number is provisioned and wired to it. The number is not published in this repo. Judges receive it, with the access link for the token-protected screens, in the Devpost submission or on request. Signed webhook testing has passed. The first live phone call has not been made yet. Record the video ([DEMO_SCRIPT.md](DEMO_SCRIPT.md)) once that call works, and put the YouTube link in the Devpost form. [SUBMISSION.md](SUBMISSION.md) is the form text.
 
-- A Twilio account, with the ConversationRelay AI addendum accepted.
-- A purchased Twilio phone number, webhook set to `POST /voice`.
+### Self-hosting your own copy
+
+Anyone running their own copy needs:
+
+- Their own Twilio account, with the ConversationRelay AI addendum accepted.
+- Their own Twilio phone number, with the voice webhook set to `POST /voice` on their own deployment.
 - `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_PHONE_NUMBER` in `.env`.
-- An OpenAI or Anthropic API key if you want the live model instead of the built-in host.
+- A Google Gemini API key (`GEMINI_API_KEY`, free from Google AI Studio) for the live model, or an OpenAI or Anthropic key. Without a key, the built-in host answers.
 - `HUMAN_TRANSFER_NUMBER` if transfers should ring a person.
-- A public `https` and `wss` origin (`ngrok` or a small host) in `PUBLIC_BASE_URL`.
+- A public `https` and `wss` origin (Render or another host, or `ngrok` for testing) in `PUBLIC_BASE_URL`.
 - `DASHBOARD_TOKEN` set, and `SKIP_TWILIO_SIGNATURE=false`.
-- A public Git host if this project is still only on your machine, the MIT `LICENSE` at the root, the YouTube demo, and the testing number pasted into Devpost. [SUBMISSION.md](SUBMISSION.md) is the form text.

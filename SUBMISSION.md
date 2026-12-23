@@ -8,7 +8,7 @@ License: MIT (`LICENSE` at the repository root).
 
 Expo is the voice of the restaurant, front of house and back of house.
 
-A guest calls Elena. She can answer hours and the menu, book a table after a read-back and a yes, or take a catering lead. The lead is scored, a follow-up text is drafted, and nothing is texted until the owner presses Approve. The dinner demo is one coursed service: dine-in tables order apps, mains, and dessert through the Toast simulator, and mid-service Elena takes a takeout call with a sesame allergy and a pickup time. Expo Kitchen routes each plate to grill, saute, or cold and speaks the fire into that cook's earpiece, English on grill and saute, Spanish on cold. Cold says "oído" or "heard." An allergy plate does not fire until that word. The same tickets show on `/pass` in English, with course status and pickup times. The Toast screen is a simulator and does not call Toast. The chef's "Hold table 12, still on apps" reaches only that table's stations.
+A guest calls Elena. She can answer hours and the menu, book a table after a read-back and a yes, or take a catering lead. The lead is scored, a follow-up text is drafted, and nothing is texted until the owner presses Approve. The dinner demo is one coursed service: dine-in tables order apps, mains, and dessert through the Toast simulator, and mid-service Elena takes a takeout call with a sesame allergy and a pickup time. Expo Kitchen routes each plate to grill, saute, or cold and speaks the fire into that cook's earpiece, English on grill and saute, Spanish on cold. Cold says "oído" or "heard," which confirms receipt only. An allergy plate stays held until the chef verifies it ("Verify allergy pickup"), and that verification releases it. The same tickets show on `/pass` in English, with course status and pickup times. The Toast screen is a simulator and does not call Toast. The chef's "Hold table 12, still on apps" reaches only that table's stations.
 
 The owner desk lists that draft. Approve and send text delivers that exact message over Twilio SMS. Decline sends nothing. Approving twice does not send a second text. Every call keeps a transcript and a one-line outcome.
 
@@ -32,13 +32,19 @@ Twilio ConversationRelay places the guest call, turns speech into text, and spea
 
 Twilio Programmable SMS sends the follow-up, and only from the owner desk after approval. The phone conversation has no SMS client, so a model or a tool cannot text the guest on its own.
 
-Bring your own model: OpenAI, Gemini, or Anthropic, selected with environment variables. Gemini uses a free Google AI Studio key and the OpenAI-compatible endpoint, default model `gemini-flash-latest`. The same tools run on a built-in host when no key is set, which is how the tests and the local simulator run.
+The live deployment uses Google Gemini (`gemini-flash-latest`). A self-hosted copy can bring its own model: Gemini, OpenAI, or Anthropic, selected with environment variables. Gemini uses a free Google AI Studio key and the OpenAI-compatible endpoint, default model `gemini-flash-latest`. The same tools run on a built-in host when no key is set, which is how the tests and the local simulator run.
 
 ## Testing access
 
-Phone number: not provisioned in this workspace yet. After the steps in the README, put the Twilio number here so judges can dial it.
+Hosted demo: https://expo-voice.onrender.com (Render free tier, which sleeps after 15 minutes idle; health check at https://expo-voice.onrender.com/health).
 
-Until that number is live, a judge can run the calls locally:
+Phone number: a live Twilio voice number is provisioned and wired to `POST https://expo-voice.onrender.com/voice` through Twilio ConversationRelay with Google voices. The number is not published in this public repo. Judges receive it in the Devpost submission, or on request. The live line uses Google Gemini (`gemini-flash-latest`).
+
+Signed webhook testing has passed. The first live phone call has not been made yet.
+
+The owner desk and the service screens (`/`, `/pass`, `/earpiece`, `/kitchen`, and `/pos`) require `DASHBOARD_TOKEN` and return 401 without it. Judges receive the access link with the testing number.
+
+A judge can also run the calls locally, with no Twilio account or keys:
 
 ```bash
 npm run setup
@@ -52,7 +58,7 @@ The pass is http://127.0.0.1:4317/pass and the Toast simulator is http://127.0.0
 
 Then open http://127.0.0.1:4317/ and press Run sample calls. Approve does not send a text until Twilio credentials are present.
 
-The owner desk has no login when `DASHBOARD_TOKEN` is empty. Set a token before the tunnel is public, and share `/?token=...` with judges if you lock it.
+Self-hosting your own copy: you need your own Twilio account and phone number, pointed at your own deployment. The setup steps are in the README.
 
 ## Video
 
