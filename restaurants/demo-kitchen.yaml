@@ -33,5 +33,7 @@ items:
   - { id: tuna-crudo, name: Tuna crudo, call: crudo, price: 17, station: cold, course: app, cookSeconds: 120, plateSeconds: 30, onHand: 16, allergens: [fish], note: "citrus ponzu" }
   - { id: wagyu, name: Wagyu, call: wagyu, price: 16, station: grill, course: main, cookSeconds: 240, plateSeconds: 25, onHand: 22, note: "salt, wasabi" }
   - { id: tsukune, name: Tsukune, call: tsukune, price: 9, station: grill, course: main, cookSeconds: 220, plateSeconds: 20, onHand: 40, note: "chicken meatball" }
+  - { id: chicken-thigh, name: "Chicken Thigh and Green Onion Skewer", call: "chicken thigh", price: 8, station: grill, course: main, cookSeconds: 240, plateSeconds: 20, onHand: 40, note: "thigh and green onion" }
+  - { id: chicken-breast, name: "Chicken Breast Skewer", call: "chicken breast", price: 8, station: grill, course: main, cookSeconds: 240, plateSeconds: 20, onHand: 40, note: "chicken breast" }
   - { id: shio-ramen, name: Hand-pulled shio ramen, call: ramen, price: 19, station: saute, course: main, cookSeconds: 240, plateSeconds: 30, onHand: 40, allergens: [gluten], note: "chicken broth" }
   - { id: mochi, name: Mochi ice cream, call: mochi, price: 8, station: cold, course: dessert, cookSeconds: 45, plateSeconds: 20, onHand: 40, note: "plated cold" }
