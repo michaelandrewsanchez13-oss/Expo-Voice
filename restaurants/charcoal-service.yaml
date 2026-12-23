@@ -76,7 +76,7 @@ voice:
 
 menu:
   - { id: wagyu, name: Wagyu, description: "Salt, wasabi, off the grill.", price: 16, course: plate, tags: [main], allergens: [], order: { category: plate, phrases: [wagyu] } }
-  - { id: tsukune, name: Tsukune, description: "Chicken meatball.", price: 9, course: plate, tags: [main], allergens: [], order: { category: plate, phrases: [tsukune] } }
+  - { id: tsukune, name: Chicken Meatball Skewer, description: "Ground chicken meatball on a skewer, off the grill. Also called tsukune.", price: 9, course: plate, tags: [main], allergens: [], order: { category: plate, phrases: [tsukune, chicken meatball skewer, meatball skewer, chicken meatball] } }
   - { id: cucumber, name: Smashed cucumber, description: "Sesame, chili.", price: 8, course: plate, tags: [cold], allergens: [sesame], order: { category: plate, phrases: [smashed cucumber, cucumber] } }
   - { id: edamame, name: Edamame, description: "Chili salt.", price: 6, course: plate, tags: [cold], allergens: [], order: { category: plate, phrases: [edamame] } }
   - { id: karaage, name: Karaage, description: "Crispy chicken.", price: 13, course: plate, tags: [app], allergens: [gluten], order: { category: plate, phrases: [karaage] } }

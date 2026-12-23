@@ -22,7 +22,7 @@ export function searchMenu(restaurant: Restaurant, query: string): MenuSearch {
   const tokens = q.split(/[^a-z0-9]+/).filter((token) => token.length > 2 && !STOP.has(token));
   const ranked = pool
     .map((item) => {
-      const name = item.name.toLowerCase();
+      const name = [item.name, item.description, ...(item.order?.phrases ?? [])].join(" ").toLowerCase();
       let score = 0;
       if (q.includes(name)) score += 5;
       for (const token of tokens) {
