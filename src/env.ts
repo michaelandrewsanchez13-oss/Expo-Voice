@@ -26,6 +26,8 @@ export type Env = {
   kitchenWebhookUrl: string | null;
   kitchenSmsNumber: string | null;
   expoTtsProvider: "ElevenLabs" | "Google";
+  relayTtsProvider: "ElevenLabs" | "Google";
+  relayVoice: string;
   elenaVoiceEn: string | null;
   elenaVoiceEs: string | null;
   expoVoiceEn: string | null;
@@ -71,6 +73,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     demoRoutes: flag(source.DEMO_ROUTES, true),
     kitchenWebhookUrl: blank(source.KITCHEN_WEBHOOK_URL),
     kitchenSmsNumber: kitchenSms ? normalizePhone(kitchenSms) : null,
+    relayTtsProvider: (blank(source.CONVERSATION_RELAY_TTS_PROVIDER) ?? "ElevenLabs").toLowerCase() === "google" ? "Google" : "ElevenLabs",
+    relayVoice: blank(source.CONVERSATION_RELAY_VOICE) ?? "21m00Tcm4TlvDq8ikWAM-v4",
     expoTtsProvider: (blank(source.EXPO_TTS_PROVIDER) ?? "ElevenLabs").toLowerCase() === "google" ? "Google" : "ElevenLabs",
     elenaVoiceEn: blank(source.ELENA_VOICE_EN),
     elenaVoiceEs: blank(source.ELENA_VOICE_ES),

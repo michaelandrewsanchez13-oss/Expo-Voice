@@ -11,8 +11,12 @@ export function buildConversationRelayTwiml(input: {
 }): string {
   const voice = input.restaurant.voice;
   const pair = input.env ? elenaVoices(input.env) : null;
-  const english: TtsVoice =
-    pair?.en.provider === "ElevenLabs"
+  // Elena's phone voice: ElevenLabs (built-in to ConversationRelay) by default, configurable per deployment.
+  const english: TtsVoice = input.env
+    ? input.env.relayTtsProvider === "ElevenLabs"
+      ? { provider: "ElevenLabs", voice: withElevenLabsV4(input.env.relayVoice), code: "en-US" }
+      : { provider: "Google", voice: "en-US-Neural2-F", code: "en-US" }
+    : pair?.en.provider === "ElevenLabs"
       ? pair.en
       : { provider: (voice.ttsProvider === "ElevenLabs" ? "ElevenLabs" : "Google") as TtsProviderName, voice: voice.voice, code: "en-US" };
   const spanish = pair?.es ?? { provider: "Google", voice: "es-US-Neural2-A", code: "es-US" as const };
@@ -24,6 +28,7 @@ export function buildConversationRelayTwiml(input: {
       ${languageNoun(english, "en-US,es-US")}
       ${languageNoun(spanish, "mesa, alergia, reserva, horario")}
       <Parameter name="restaurantId" value="${escapeXml(input.restaurant.id)}" />
+      <Failover />
     </ConversationRelay>
   </Connect>
 </Response>`;
@@ -71,4 +76,10 @@ export function escapeXml(value: string): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&apos;");
+}
+
+function withElevenLabsV4(id: string): string {
+  const trimmed = id.trim();
+  if (/-v\d/.test(trimmed) || /flash_v|turbo_v/.test(trimmed)) return trimmed;
+  return `${trimmed}-v4`;
 }

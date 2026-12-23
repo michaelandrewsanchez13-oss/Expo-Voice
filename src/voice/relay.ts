@@ -58,6 +58,7 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
   let turnInFlight = false;
   let speechStarted = false;
   let queued: { text: string; lang?: string } | null = null;
+  let turnNumber = 0;
 
   socket.on("message", (raw) => {
     void handleMessage(String(raw)).catch((error) => {
@@ -117,11 +118,6 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
       if (message.last === false) return;
       const text = message.voicePrompt?.trim() ?? "";
       if (text) {
-        console.log("ConversationRelay prompt", {
-          callSid: session.callSid,
-          lang: message.lang ?? "unknown",
-          chars: text.length,
-        });
         await onPrompt(text, message.lang);
       }
       return;
@@ -135,26 +131,27 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
   async function onPrompt(text: string, lang?: string): Promise<void> {
     if (turnInFlight && !speechStarted) {
       if (isFiller(text)) {
-        console.log("ConversationRelay prompt ignored while reply pending", { callSid: session?.callSid ?? "none", chars: text.length });
+        logTurn({ call: callTag(session?.callSid), turn: turnNumber, heard: text, replied: "", ms: 0, tools: [], ignoredFiller: true });
         return;
       }
       queued = queued ? { text: `${queued.text} ${text}`, lang: lang ?? queued.lang } : { text, lang };
-      console.log("ConversationRelay prompt queued while reply pending", { callSid: session?.callSid ?? "none", chars: text.length });
+      logTurn({ call: callTag(session?.callSid), turn: turnNumber, heard: text, replied: "", ms: 0, tools: [], queued: true });
       return;
     }
     await respond(text, lang);
     while (queued && socket.readyState === socket.OPEN) {
       const next = queued;
       queued = null;
-      console.log("ConversationRelay answering queued prompt", { callSid: session?.callSid ?? "none", chars: next.text.length });
-      await respond(next.text, next.lang);
+      await respond(next.text, next.lang, { queued: true });
     }
   }
 
-  async function respond(text: string, detected?: string): Promise<void> {
+  async function respond(text: string, detected?: string, flags: { queued?: boolean } = {}): Promise<void> {
     const current = session;
     if (!current) return;
     const startedAt = Date.now();
+    const traceStart = current.toolTrace.length;
+    const turn = ++turnNumber;
     const switched = current.noteLanguage(text, detected);
     if (switched && socket.readyState === socket.OPEN) {
       socket.send(JSON.stringify({ type: "language", ttsLanguage: switched === "es" ? "es-US" : "en-US" }));
@@ -173,22 +170,37 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
     } finally {
       if (mine === generation) turnInFlight = false;
     }
+    const tools = current.toolTrace.slice(traceStart).map((entry) => entry.name);
     if (mine !== generation || result.aborted) {
       speaker.cancel();
+      logTurn({ call: callTag(current.callSid), turn, heard: text, replied: result.text, ms: Date.now() - startedAt, tools, interrupted: true });
       return;
     }
     speaker.finish(result.text, result.streamed);
-    console.log("ConversationRelay reply sent", {
-      callSid: current.callSid,
-      streamed: result.streamed,
+    logTurn({
+      call: callTag(current.callSid),
+      turn,
+      heard: text,
+      replied: result.text,
       ms: Date.now() - startedAt,
-      chars: result.text.length,
+      tools,
+      provider: deps.model?.provider ?? "local",
+      streamed: result.streamed,
+      queued: Boolean(flags.queued),
     });
     if (!result.handoff || socket.readyState !== socket.OPEN) return;
     await delay(playbackWaitMs(result.text));
     if (mine !== generation || socket.readyState !== socket.OPEN) return;
     socket.send(JSON.stringify({ type: "end", handoffData: JSON.stringify(result.handoff) }));
   }
+}
+
+function callTag(callSid: string | undefined): string {
+  return callSid ? callSid.slice(0, 8) : "none";
+}
+
+function logTurn(entry: Record<string, unknown>): void {
+  console.log(`TURN ${JSON.stringify(entry)}`);
 }
 
 const FILLER = /^(hello|hi|hey|yeah|yes|yep|ok|okay|uh|um|hmm|huh|what|sorry|you there|are you there|still there)\??$/i;
