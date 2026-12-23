@@ -89,7 +89,29 @@ export class OpenAiModel implements ToolModel {
     onDelta?: (chunk: string) => void;
   }): Promise<{ text: string; streamed: boolean; toolTrace: ToolTrace[] }> {
     const messages = args.state.messages as Array<Record<string, unknown>>;
+    const turnStart = messages.length;
     messages.push({ role: "user", content: args.userText });
+    try {
+      return await this.runTurn(args, messages);
+    } catch (error) {
+      // Drop this turn's partial history (e.g. an assistant tool_calls message whose
+      // follow-up request failed) so later turns are not poisoned.
+      messages.length = turnStart;
+      throw error;
+    }
+  }
+
+  private async runTurn(
+    args: {
+      restaurant: Restaurant;
+      now: Date;
+      state: ModelState;
+      userText: string;
+      execute: (name: string, args: unknown) => Promise<unknown>;
+      onDelta?: (chunk: string) => void;
+    },
+    messages: Array<Record<string, unknown>>,
+  ): Promise<{ text: string; streamed: boolean; toolTrace: ToolTrace[] }> {
     const system = buildSystemPrompt(args.restaurant, args.now);
     const trace: ToolTrace[] = [];
     let streamed = false;
@@ -139,11 +161,11 @@ export class OpenAiModel implements ToolModel {
       const response = (await this.client.chat.completions.create(body)) as {
         choices?: Array<{ message?: { content?: string | null; tool_calls?: ToolCall[] } }>;
       };
-      const message = response.choices?.[0]?.message;
-      return { content: message?.content ?? "", toolCalls: message?.tool_calls ?? [], streamed: false };
+      const message = response.choices?.[0]?.message as (Record<string, unknown> & { content?: string | null; tool_calls?: ToolCall[] }) | undefined;
+      return { content: message?.content ?? "", toolCalls: (message?.tool_calls ?? []).map(keepToolCall), streamed: false };
     }
     const stream = (await this.client.chat.completions.create({ ...body, stream: true })) as AsyncIterable<{
-      choices?: Array<{ delta?: { content?: string; tool_calls?: Array<{ index: number; id?: string; function?: { name?: string; arguments?: string } }> } }>;
+      choices?: Array<{ delta?: { content?: string; tool_calls?: Array<{ index: number; id?: string; function?: { name?: string; arguments?: string }; extra_content?: unknown }> } }>;
     }>;
     let content = "";
     const calls = new Map<number, ToolCall>();
@@ -154,6 +176,7 @@ export class OpenAiModel implements ToolModel {
       if (delta.tool_calls) {
         for (const call of delta.tool_calls) {
           const slot = calls.get(call.index) ?? { id: "", type: "function" as const, function: { name: "", arguments: "" } };
+          if (call.extra_content !== undefined) slot.extra_content = mergeExtra(slot.extra_content, call.extra_content);
           if (call.id) slot.id += call.id;
           if (call.function?.name) slot.function.name += call.function.name;
           if (call.function?.arguments) slot.function.arguments += call.function.arguments;
@@ -257,7 +280,25 @@ export class AnthropicModel implements ToolModel {
   }
 }
 
-type ToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
+// extra_content carries Gemini's thought_signature, which must be echoed back on the next request.
+type ToolCall = { id: string; type: "function"; function: { name: string; arguments: string }; extra_content?: unknown };
+
+function keepToolCall(call: ToolCall): ToolCall {
+  const kept: ToolCall = { id: call.id, type: "function", function: { name: call.function?.name ?? "", arguments: call.function?.arguments ?? "" } };
+  if (call.extra_content !== undefined) kept.extra_content = call.extra_content;
+  return kept;
+}
+
+function mergeExtra(previous: unknown, next: unknown): unknown {
+  if (previous && next && typeof previous === "object" && typeof next === "object" && !Array.isArray(previous) && !Array.isArray(next)) {
+    const out: Record<string, unknown> = { ...(previous as Record<string, unknown>) };
+    for (const [key, value] of Object.entries(next as Record<string, unknown>)) {
+      out[key] = key in out ? mergeExtra(out[key], value) : value;
+    }
+    return out;
+  }
+  return next;
+}
 
 function openAiTools(specs: ToolSpec[]): unknown[] {
   return specs.map((tool) => ({
