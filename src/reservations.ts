@@ -56,7 +56,12 @@ export function modifyReservation(restaurant: Restaurant, store: Store, input: M
     }
   }
   const patch: Partial<Reservation> = { date, time, partySize, updatedAt: now.toISOString() };
-  if (input.notes !== undefined) patch.notes = input.notes.trim();
+  if (input.notes !== undefined) {
+    const incoming = input.notes.trim();
+    const existing = current.notes.trim();
+    // Keep earlier notes (such as allergies) and append the new special request unless it is already saved.
+    patch.notes = !existing ? incoming : !incoming || existing.toLowerCase().includes(incoming.toLowerCase()) ? existing : `${existing} ${incoming}`;
+  }
   const updated = store.updateReservation(current.id, patch) ?? current;
   return { ok: true, available: true, reservation: updated, previous };
 }
