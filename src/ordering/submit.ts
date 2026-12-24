@@ -29,6 +29,7 @@ const lineSchema = z.object({
 
 const orderSchema = z.object({
   service: z.enum(["takeout", "drive-thru"]),
+  customerName: z.string().optional(),
   callerConfirmed: z.boolean().optional(),
   table: z.string().optional(),
   allergy: z.string().optional(),
@@ -41,6 +42,12 @@ export async function submitOrder(raw: unknown, ctx: SubmitContext): Promise<Rec
   if (!catalog) return { ok: false, error: "ordering_disabled", message: "This restaurant does not take counter orders on the phone." };
   const parsed = orderSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: "invalid_arguments", message: parsed.error.issues.map((issue) => issue.message).join(" ") };
+  if (parsed.data.customerName !== undefined) {
+    const cleaned = parsed.data.customerName.trim();
+    if (!cleaned || /^(unknown|none|n\/a|caller|guest|customer)$/i.test(cleaned)) {
+      return { ok: false, error: "missing_name", message: "Ask for the caller's name before submitting the takeout order." };
+    }
+  }
   const lines: Line[] = [];
   for (const line of parsed.data.lines) {
     if (!catalog.byId.has(line.itemId)) return { ok: false, error: "unknown_item", message: `Unknown item ${line.itemId}` };

@@ -19,14 +19,31 @@ export type Availability =
       message: string;
     };
 
+/** For dinner-only days (all windows start at or after noon), treat ambiguous AM times like 07:45 as PM (19:45). */
+export function normalizeServiceTime(restaurant: Restaurant, date: string, time: string): string {
+  const windows = windowsFor(restaurant, date);
+  if (!windows.length) return time;
+  const mins = minutesOfDay(time);
+  if (mins >= 12 * 60) return time;
+  if (!windows.every((w) => minutesOfDay(w.open) >= 12 * 60)) return time;
+  const pmMins = mins + 12 * 60;
+  if (pmMins >= 24 * 60) return time;
+  const pmTime = padTime(Math.floor(pmMins / 60), pmMins % 60);
+  if (windows.some((w) => pmMins >= minutesOfDay(w.open) && pmMins <= minutesOfDay(w.close))) {
+    return pmTime;
+  }
+  return time;
+}
+
 export function evaluateAvailability(
   restaurant: Restaurant,
   store: Store,
   date: string,
-  time: string,
+  rawTime: string,
   partySize: number,
   now: Date,
 ): Availability {
+  const time = normalizeServiceTime(restaurant, date, rawTime);
   if (partySize > restaurant.policies.maxPartyOnPhone) {
     return {
       ok: true,

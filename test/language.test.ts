@@ -60,9 +60,11 @@ describe("Elena language", () => {
     expect(hours.text).toMatch(/abrimos/);
   });
 
-  it("uses a detected Spanish prompt even when the words are short", () => {
+  it("switches to Spanish on short prompts and stays in Spanish until caller asks for English", () => {
     expect(nextCallLanguage("sí", "en", "es")).toBe("es");
-    expect(nextCallLanguage("yes", "es", "en")).toBe("en");
+    expect(nextCallLanguage("Miguel", "es", "en")).toBe("es");
+    expect(nextCallLanguage("760 285 2299", "es", "en")).toBe("es");
+    expect(nextCallLanguage("Can you speak English?", "es", "en")).toBe("en");
   });
 });
 

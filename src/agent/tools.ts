@@ -5,7 +5,7 @@ import { normalizePhone, speakPhone } from "../phones.js";
 import type { Restaurant } from "../restaurant.js";
 import type { Store } from "../store.js";
 import type { Handoff, Outcome } from "../types.js";
-import { evaluateAvailability, speakAlternatives } from "./availability.js";
+import { evaluateAvailability, normalizeServiceTime, speakAlternatives } from "./availability.js";
 import { draftFollowUp, draftQuote } from "./drafts.js";
 import { speakDayHours, speakWeekHours } from "./hours.js";
 import { searchMenu } from "./menu.js";
@@ -154,6 +154,7 @@ export const toolSpecs: ToolSpec[] = [
       ...objectSchema,
       properties: {
         service: { type: "string", enum: ["takeout", "drive-thru"] },
+        customerName: { type: "string", description: "Caller's name for the takeout order. Required before calling submit_order." },
         callerConfirmed: { type: "boolean" },
         table: { type: "string" },
         allergy: { type: "string" },
@@ -184,7 +185,7 @@ export const toolSpecs: ToolSpec[] = [
           },
         },
       },
-      required: ["service", "lines"],
+      required: ["service", "customerName", "lines"],
     },
   },
   {
@@ -324,8 +325,9 @@ function menu(raw: unknown, ctx: ToolContext): Record<string, unknown> {
 function availability(raw: unknown, ctx: ToolContext): Record<string, unknown> {
   const parsed = slotSchema.safeParse(raw);
   if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
-  const result = evaluateAvailability(ctx.restaurant, ctx.store, parsed.data.date, parsed.data.time, parsed.data.partySize, ctx.now);
-  const spokenWhen = `${formatSpokenDate(parsed.data.date, ctx.restaurant.timezone, ctx.now)} at ${formatSpokenTime(parsed.data.time)}`;
+  const normalizedTime = normalizeServiceTime(ctx.restaurant, parsed.data.date, parsed.data.time);
+  const result = evaluateAvailability(ctx.restaurant, ctx.store, parsed.data.date, normalizedTime, parsed.data.partySize, ctx.now);
+  const spokenWhen = `${formatSpokenDate(parsed.data.date, ctx.restaurant.timezone, ctx.now)} at ${formatSpokenTime(normalizedTime)}`;
   if (result.available) {
     return { ok: true, available: true, spokenWhen, seatsRemaining: result.seatsRemaining, partySize: parsed.data.partySize };
   }
@@ -348,7 +350,8 @@ function reservation(raw: unknown, ctx: ToolContext): Record<string, unknown> {
   }
   const phone = normalizePhone(parsed.data.phone);
   if (!phone) return { ok: false, error: "bad_phone", message: "That phone number doesn't look complete." };
-  const slot = evaluateAvailability(ctx.restaurant, ctx.store, parsed.data.date, parsed.data.time, parsed.data.partySize, ctx.now);
+  const normalizedTime = normalizeServiceTime(ctx.restaurant, parsed.data.date, parsed.data.time);
+  const slot = evaluateAvailability(ctx.restaurant, ctx.store, parsed.data.date, normalizedTime, parsed.data.partySize, ctx.now);
   if (!slot.available) {
     return {
       ok: false,
@@ -364,7 +367,7 @@ function reservation(raw: unknown, ctx: ToolContext): Record<string, unknown> {
     code: makeCode(ctx.restaurant),
     restaurantId: ctx.restaurant.id,
     date: parsed.data.date,
-    time: parsed.data.time,
+    time: normalizedTime,
     partySize: parsed.data.partySize,
     name: parsed.data.name.trim(),
     phone,

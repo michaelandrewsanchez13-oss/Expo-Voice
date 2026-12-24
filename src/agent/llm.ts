@@ -343,5 +343,5 @@ function parseArgs(raw: string): unknown {
 }
 
 function fallback(): string {
-  return "I can help with hours, the menu, a table, or a private event. What do you need?";
+  return "I'm sorry, I didn't catch that. Could you please say that again?";
 }

@@ -11,22 +11,24 @@ export function buildConversationRelayTwiml(input: {
 }): string {
   const voice = input.restaurant.voice;
   const pair = input.env ? elenaVoices(input.env) : null;
-  // Elena's phone voice: ElevenLabs (built-in to ConversationRelay) by default, configurable per deployment.
+  // Elena's English voice defaults to Google en-US-Chirp3-HD-Aoede (configurable via CONVERSATION_RELAY_TTS_PROVIDER / CONVERSATION_RELAY_VOICE).
   const english: TtsVoice = input.env
     ? input.env.relayTtsProvider === "ElevenLabs"
       ? { provider: "ElevenLabs", voice: withElevenLabsV4(input.env.relayVoice), code: "en-US" }
-      : { provider: "Google", voice: "en-US-Neural2-F", code: "en-US" }
-    : pair?.en.provider === "ElevenLabs"
-      ? pair.en
-      : { provider: (voice.ttsProvider === "ElevenLabs" ? "ElevenLabs" : "Google") as TtsProviderName, voice: voice.voice, code: "en-US" };
+      : pair?.en.provider === "ElevenLabs" && input.env.elenaVoiceEn
+        ? pair.en
+        : { provider: "Google", voice: input.env.relayVoice, code: "en-US" }
+    : { provider: (voice.ttsProvider === "ElevenLabs" ? "ElevenLabs" : "Google") as TtsProviderName, voice: voice.voice, code: "en-US" };
+  // Single consistent Spanish voice across both es-US and es-ES so Spanish calls never flip voices mid-call.
   const spanish = pair?.es ?? { provider: "Google", voice: "es-US-Neural2-A", code: "es-US" as const };
   const hints = [input.restaurant.name, input.restaurant.city, "El Paseo", "español", "spanish", ...input.restaurant.menu.map((item) => item.name)].join(", ");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Connect action="${escapeXml(input.actionUrl)}">
-    <ConversationRelay url="${escapeXml(input.wsUrl)}" welcomeGreeting="${escapeXml(input.restaurant.greeting)}" ttsLanguage="en-US" transcriptionLanguage="multi" ttsProvider="${escapeXml(english.provider)}" voice="${escapeXml(english.voice)}" transcriptionProvider="Deepgram" speechModel="nova-3-general" interruptible="${escapeXml(voice.interruptible)}" hints="${escapeXml(hints)}" dtmfDetection="true" applicationReconnect="true">
-      ${languageNoun(english, "en-US,es-US")}
-      ${languageNoun(spanish, "mesa, alergia, reserva, horario")}
+    <ConversationRelay url="${escapeXml(input.wsUrl)}" welcomeGreeting="${escapeXml(input.restaurant.greeting)}" ttsLanguage="en-US" transcriptionLanguage="multi" ttsProvider="${escapeXml(english.provider)}" voice="${escapeXml(english.voice)}" transcriptionProvider="Deepgram" speechModel="nova-3-general" turnDetection="true" turnMinSilence="700" speechTimeout="2000" eotThreshold="0.85" ignoreBackchannel="true" interruptible="${escapeXml(voice.interruptible)}" hints="${escapeXml(hints)}" dtmfDetection="true" applicationReconnect="true">
+      ${languageNoun(english, "en-US,es-US", "en-US")}
+      ${languageNoun(spanish, "mesa, alergia, reserva, horario", "es-US")}
+      ${languageNoun(spanish, "mesa, alergia, reserva, horario", "es-ES")}
       <Parameter name="restaurantId" value="${escapeXml(input.restaurant.id)}" />
     </ConversationRelay>
   </Connect>

@@ -9,8 +9,12 @@ export function nextCallLanguage(text: string, current: CallLanguage, detected?:
   if (ASK_EN.test(folded)) return "en";
   if (ASK_ES.test(folded)) return "es";
   const tag = (detected ?? "").toLowerCase();
+  if (current === "es") {
+    // Stay in Spanish (and keep the same Spanish voice) through names, digits, and closing
+    // unless the caller explicitly asks to switch to English.
+    return "es";
+  }
   if (tag.startsWith("es")) return "es";
-  if (tag.startsWith("en")) return "en";
   if (MARKERS.test(folded)) return "es";
   return current;
 }

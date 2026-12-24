@@ -231,11 +231,12 @@ function logTurn(entry: Record<string, unknown>): void {
 }
 
 
-const FILLER = /^(hello|hi|hey|yeah|yes|yep|ok|okay|uh|um|hmm|huh|what|sorry|you there|are you there|still there)\??$/i;
+const FILLER = /^(hello|hi|hey|yeah|yep|ok|okay|uh|um|hmm|huh|you there|are you there|still there)\??$/i;
 
 export function isFiller(text: string): boolean {
   const trimmed = text.trim().replace(/[.!,]+$/g, "");
-  return trimmed.length <= 12 && (FILLER.test(trimmed) || trimmed.split(/\s+/).length <= 2);
+  if (!trimmed || /\d/.test(trimmed)) return false;
+  return trimmed.length <= 12 && FILLER.test(trimmed);
 }
 
 function delay(ms: number): Promise<void> {

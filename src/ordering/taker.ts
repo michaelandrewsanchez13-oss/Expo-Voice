@@ -108,7 +108,10 @@ export class OrderTaker {
     });
     if (result.ok !== true) return String(result.message ?? "I couldn't send that to the kitchen.");
     this.phase = "done";
-    if (this.service === "takeout") return `Ticket ${String(result.code)} is on the line, ready for pickup in 15 to 30 minutes.`;
+    if (this.service === "takeout") {
+      if (this.host.restaurant.id === "charcoal-bar") return "Your takeout order is on the line, ready for pickup in 15 to 30 minutes.";
+      return `Ticket ${String(result.code)} is on the line, ready for pickup in 15 to 30 minutes.`;
+    }
     if (this.catalog.dining) return `Ticket ${String(result.code)} is on the pass${this.table ? ` for table ${this.table}` : ""}.`;
     const where = this.service === "drive-thru" ? "at the window" : "at the counter";
     return `Ticket ${String(result.code)}. We'll call it ${where}.`;

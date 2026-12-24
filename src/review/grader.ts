@@ -6,6 +6,7 @@ export type FlagKind =
   | "kitchen_permission"
   | "pickup_time_offer"
   | "japanese_skewer_term"
+  | "spoken_order_code"
   | "slow_turn"
   | "fallback";
 
@@ -16,6 +17,7 @@ export const FLAG_LABELS: Record<FlagKind, string> = {
   kitchen_permission: "Asked permission to send to kitchen",
   pickup_time_offer: "Asked for / offered a custom pickup time",
   japanese_skewer_term: "Used Japanese skewer term caller didn't say",
+  spoken_order_code: "Spoke internal order/confirmation code aloud",
   slow_turn: "Slow turn (> 2500 ms)",
   fallback: "Fell back from Gemini",
 };
@@ -24,6 +26,7 @@ const UPSELL = /would you like to add|anything else|\bappetizers?\b|\bedamame\b|
 const PERMISSION = /shall i send|would you like me to send|should i place/i;
 const PICKUP = /what time would you like to pick|when would you like to pick|what time (?:would|will) you (?:like to )?(?:pick|come)/i;
 const JAPANESE = /\b(tsukune|negima)\b/gi;
+const ORDER_CODE = /\b(?:CB|MV)-[A-Z0-9]{4}\b|\bCB[-\s](?:zero|[0-9A-Z])[-\s][0-9A-Z]{1,3}\b/i;
 export const SLOW_MS = 2500;
 
 export function gradeTurn(callTag: string, turn: ReviewTurn): Flag[] {
@@ -40,6 +43,8 @@ export function gradeTurn(callTag: string, turn: ReviewTurn): Flag[] {
   for (const m of reply.matchAll(JAPANESE)) {
     if (!new RegExp(`\\b${m[1]}\\b`, "i").test(turn.heard ?? "")) add("japanese_skewer_term", m[1]);
   }
+  const codeMatch = reply.match(ORDER_CODE);
+  if (codeMatch) add("spoken_order_code", codeMatch[0]);
   if (turn.ms > SLOW_MS) add("slow_turn", `${turn.ms} ms`);
   if (turn.fallback || (turn.provider && turn.provider !== "gemini" && reply)) add("fallback", turn.provider ?? "fallback");
   return flags;
