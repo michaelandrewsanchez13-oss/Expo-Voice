@@ -45,7 +45,7 @@ export function renderPass(): string {
     <div>
       <div>Charcoal Bar · live pass</div>
       <h1>Expo</h1>
-      <div><a href="/pos">POS simulator</a> · <a href="/earpiece">Earpieces</a> · <a href="/">Desk</a></div>
+      <div><a href="/pos">POS simulator</a> · <a href="/earpiece">Earpieces</a> · <a href="/demo">Demo</a></div>
     </div>
     <div class="stats">
       <div>Open <strong id="open">0</strong></div>

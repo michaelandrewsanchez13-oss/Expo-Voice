@@ -11,6 +11,7 @@ import { Store } from "./store.js";
 import { attachEarpiece } from "./earpiece/relay.js";
 import type { EarpieceHub } from "./earpiece/hub.js";
 import { attachRelay } from "./voice/relay.js";
+import { startDemoPersistence } from "./demo/state.js";
 
 const env = loadEnv();
 const restaurant = loadRestaurant(env.restaurantConfig);
@@ -24,6 +25,7 @@ const app = createApp(deps);
 const server = createServer(app);
 const desk = app.get("desk") as { earpiece: EarpieceHub; intake: { accept(order: import("./pos/order.js").CanonicalOrder): void }; startClock: () => void };
 desk.startClock();
+startDemoPersistence(app.get("desk") as import("./pass/service.js").ServiceDesk);
 attachRelay(server, { ...deps, kitchen: notifier, expo: desk.intake });
 attachEarpiece(server, () => (app.get("desk") as { earpiece: EarpieceHub }).earpiece, env);
 

@@ -49,6 +49,19 @@ export class PassService {
     this.heard.clear();
   }
 
+  /** Rebuild tickets from a saved demo state without re-submitting to the kitchen. */
+  restoreTickets(tickets: Array<{ id: string; number: number; table: string; source: CanonicalOrder["source"]; openedAt: number; plateIds: string[]; pickup: string | null }>, heard: string[], seq: number): void {
+    this.ticketsStore.length = 0;
+    this.ticketsStore.push(...structuredClone(tickets));
+    this.heard.clear();
+    for (const id of heard) this.heard.add(id);
+    this.seq = seq;
+  }
+
+  exportTickets(): { tickets: Array<{ id: string; number: number; table: string; source: CanonicalOrder["source"]; openedAt: number; plateIds: string[]; pickup: string | null }>; heard: string[]; seq: number } {
+    return { tickets: structuredClone(this.ticketsStore), heard: [...this.heard], seq: this.seq };
+  }
+
   accept(order: CanonicalOrder): number {
     const number = ++this.seq;
     const id = `ticket-${number}`;

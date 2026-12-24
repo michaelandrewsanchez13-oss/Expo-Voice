@@ -34,6 +34,13 @@ const ESCALATE_AT = 40;
 
 export class EarpieceHub {
   readonly logs: Record<EarRole, EarLine[]> = emptyLogs();
+
+  restoreLogs(saved: Partial<Record<EarRole, EarLine[]>> | undefined): void {
+    if (!saved) return;
+    for (const role of Object.keys(this.logs) as EarRole[]) {
+      if (Array.isArray(saved[role])) this.logs[role] = structuredClone(saved[role]!);
+    }
+  }
   readonly plan: ServicePlan;
   readonly pacer = new Pacer();
   readonly eightySixed: string[] = [];

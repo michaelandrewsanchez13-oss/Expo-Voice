@@ -69,7 +69,7 @@ export function renderKitchen(kitchen: Kitchen): string {
       </div>
       <form method="post" action="/api/kitchen/sample"><button type="submit">Load peak rush</button></form>
       <form method="post" action="/api/kitchen/tick"><button type="submit">Advance 1 minute</button></form>
-      <a href="/">Owner desk</a>
+      
     </div>
   </header>
   <main>

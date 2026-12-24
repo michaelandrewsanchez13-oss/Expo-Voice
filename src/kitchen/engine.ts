@@ -107,6 +107,48 @@ export class Kitchen {
     }
   }
 
+  /** Plain-data snapshot of the live board for persistence across restarts. */
+  exportState(): Record<string, unknown> {
+    return {
+      plates: structuredClone(this.plates),
+      callouts: structuredClone(this.callouts),
+      onHand: { ...this.onHand },
+      now: this.now,
+      draining: this.draining,
+      heldTables: [...this.heldTables],
+      releasedCourses: [...this.releasedCourses],
+      events: structuredClone(this.events),
+      queues: Object.fromEntries(Object.entries(this.queues).map(([station, list]) => [station, list.map((plate) => plate.id)])),
+      announced: [...this.announced],
+      busy: { ...this.busy },
+    };
+  }
+
+  restoreState(saved: Record<string, unknown>): void {
+    const plates = Array.isArray(saved.plates) ? (structuredClone(saved.plates) as Plate[]) : [];
+    this.plates.length = 0;
+    this.plates.push(...plates);
+    const byId = new Map(this.plates.map((plate) => [plate.id, plate]));
+    this.callouts.length = 0;
+    if (Array.isArray(saved.callouts)) this.callouts.push(...(saved.callouts as Callout[]));
+    if (saved.onHand && typeof saved.onHand === "object") Object.assign(this.onHand, saved.onHand);
+    this.now = typeof saved.now === "number" ? saved.now : 0;
+    this.draining = Boolean(saved.draining);
+    this.heldTables.clear();
+    for (const table of Array.isArray(saved.heldTables) ? (saved.heldTables as string[]) : []) this.heldTables.add(table);
+    this.releasedCourses.clear();
+    for (const course of Array.isArray(saved.releasedCourses) ? (saved.releasedCourses as string[]) : []) this.releasedCourses.add(course);
+    this.events.length = 0;
+    if (Array.isArray(saved.events)) this.events.push(...(saved.events as PassEvent[]));
+    const queues = (saved.queues ?? {}) as Record<string, string[]>;
+    for (const station of Object.keys(this.queues)) {
+      this.queues[station] = (queues[station] ?? []).map((id) => byId.get(id)).filter((plate): plate is Plate => Boolean(plate));
+    }
+    this.announced.clear();
+    for (const id of Array.isArray(saved.announced) ? (saved.announced as string[]) : []) this.announced.add(id);
+    if (saved.busy && typeof saved.busy === "object") Object.assign(this.busy, saved.busy);
+  }
+
   submit(input: TicketInput): Plate[] {
     const created: Plate[] = [];
     for (const [index, line] of input.items.entries()) {

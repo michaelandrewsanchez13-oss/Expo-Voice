@@ -23,6 +23,9 @@ import { toastAdapter } from "./pos/toastAdapter.js";
 import { playServiceRush } from "./demo/rush.js";
 import { planNight, runNight } from "./kitchen/simulate.js";
 import { renderKitchen } from "./kitchen/view.js";
+import { renderDemo } from "./demo/view.js";
+import { renderJudge } from "./judge/view.js";
+import { saveDemoState } from "./demo/state.js";
 import { buildConversationRelayTwiml, buildHandoffTwiml, parseHandoff } from "./voice/twiml.js";
 import { expoVoices } from "./voice/voices.js";
 
@@ -303,6 +306,40 @@ export function createApp(deps: AppDeps): express.Express {
     res.set("Cache-Control", "no-store").json({ calls: callRecorder.recent() });
   });
 
+  app.get("/demo", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).send(renderLocked());
+      return;
+    }
+    res.type("html").send(renderDemo());
+  });
+
+  app.post("/api/demo/reset", (req, res) => {
+    if (!allowed(req, deps)) {
+      res.status(401).json({ error: "locked" });
+      return;
+    }
+    desk.reset();
+    const persisted = saveDemoState(desk, { reset: true });
+    res.json({ ok: true, reset: true, persisted, snapshot: desk.pass.snapshot() });
+  });
+
+  app.get("/judge", (_req, res) => {
+    res.set("Cache-Control", "no-store").type("html").send(renderJudge());
+  });
+
+  app.get("/api/judge/state", (_req, res) => {
+    res.set("Cache-Control", "no-store").json(judgeState(desk));
+  });
+
+  app.get("/api/judge/stream", (req, res) => {
+    res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" });
+    const send = () => res.write(`data: ${JSON.stringify(judgeState(desk))}\n\n`);
+    send();
+    const timer = setInterval(send, 1000);
+    req.on("close", () => clearInterval(timer));
+  });
+
   app.get("/pass", (req, res) => {
     if (!allowed(req, deps)) {
       res.status(401).send(renderLocked());
@@ -483,6 +520,31 @@ export function createApp(deps: AppDeps): express.Express {
   });
 
   return app;
+}
+
+/** Public, read-only kitchen view for judges: tickets, courses, allergy status, station feed. No caller PII. */
+function judgeState(desk: ServiceDesk): Record<string, unknown> {
+  const pass = desk.pass.snapshot();
+  const logs = desk.earpiece.logs as Record<string, Array<{ at: number; text: string; kind: string }>>;
+  const ears = Object.fromEntries(
+    ["grill", "saute", "cold"].map((role) => [role, (logs[role] ?? []).slice(-12).map((line) => ({ at: line.at, text: stripPhones(line.text), kind: line.kind }))]),
+  );
+  return {
+    pass: {
+      ...pass,
+      tickets: pass.tickets.map((ticket) => ({
+        ...ticket,
+        table: stripPhones(ticket.table),
+        pickup: ticket.pickup ? stripPhones(ticket.pickup) : null,
+        items: ticket.items.map((item) => ({ ...item, name: stripPhones(item.name) })),
+      })),
+    },
+    ears,
+  };
+}
+
+function stripPhones(text: string): string {
+  return text.replace(/\+?\d[\d\s().-]{6,}\d/g, "[number]");
 }
 
 function render(req: Request, deps: AppDeps): string {
