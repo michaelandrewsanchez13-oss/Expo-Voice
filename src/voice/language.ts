@@ -25,3 +25,12 @@ export function fold(text: string): string {
     .replace(/\p{M}/gu, "")
     .toLowerCase();
 }
+
+/** Map any language tag to the two TTS languages declared in TwiML, so Spanish always uses es-US-Neural2-A. */
+export function normalizeTtsLanguage(tag: string | undefined, fallback: "en-US" | "es-US" = "en-US"): "en-US" | "es-US" {
+  const value = (tag ?? "").trim().toLowerCase();
+  if (!value) return fallback;
+  if (value === "es" || value.startsWith("es-") || value.startsWith("es_")) return "es-US";
+  if (value === "en" || value.startsWith("en-") || value.startsWith("en_")) return "en-US";
+  return fallback;
+}

@@ -1,3 +1,4 @@
+import { normalizeTtsLanguage } from "./language.js";
 import type { Server } from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
 import { CallSession } from "../agent/session.js";
@@ -180,7 +181,7 @@ function bindSocket(socket: WebSocket, deps: RelayDeps): void {
     const turn = ++turnNumber;
     const switched = current.noteLanguage(text, detected);
     if (switched && socket.readyState === socket.OPEN) {
-      socket.send(JSON.stringify({ type: "language", ttsLanguage: switched === "es" ? "es-US" : "en-US" }));
+      socket.send(JSON.stringify({ type: "language", ttsLanguage: normalizeTtsLanguage(switched, "en-US") }));
     }
     const mine = ++generation;
     turnInFlight = true;

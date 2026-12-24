@@ -19,7 +19,7 @@ export function buildConversationRelayTwiml(input: {
         ? pair.en
         : { provider: "Google", voice: input.env.relayVoice, code: "en-US" }
     : { provider: (voice.ttsProvider === "ElevenLabs" ? "ElevenLabs" : "Google") as TtsProviderName, voice: voice.voice, code: "en-US" };
-  // Single consistent Spanish voice across both es-US and es-ES so Spanish calls never flip voices mid-call.
+  // One Spanish voice: es-US only. Declaring es-ES with es-US-Neural2-A triggers Twilio 64101 (invalid tts settings).
   const spanish = pair?.es ?? { provider: "Google", voice: "es-US-Neural2-A", code: "es-US" as const };
   const hints = [input.restaurant.name, input.restaurant.city, "El Paseo", "español", "spanish", ...input.restaurant.menu.map((item) => item.name)].join(", ");
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -28,7 +28,6 @@ export function buildConversationRelayTwiml(input: {
     <ConversationRelay url="${escapeXml(input.wsUrl)}" welcomeGreeting="${escapeXml(input.restaurant.greeting)}" ttsLanguage="en-US" transcriptionLanguage="multi" ttsProvider="${escapeXml(english.provider)}" voice="${escapeXml(english.voice)}" transcriptionProvider="Deepgram" speechModel="nova-3-general" turnDetection="true" turnMinSilence="700" speechTimeout="2000" eotThreshold="0.85" ignoreBackchannel="true" interruptible="${escapeXml(voice.interruptible)}" hints="${escapeXml(hints)}" dtmfDetection="true" applicationReconnect="true">
       ${languageNoun(english, "en-US,es-US", "en-US")}
       ${languageNoun(spanish, "mesa, alergia, reserva, horario", "es-US")}
-      ${languageNoun(spanish, "mesa, alergia, reserva, horario", "es-ES")}
       <Parameter name="restaurantId" value="${escapeXml(input.restaurant.id)}" />
     </ConversationRelay>
   </Connect>

@@ -30,7 +30,7 @@ describe("Elena ConversationRelay voice", () => {
     expect(xml).toContain('ignoreBackchannel="true"');
     expect(xml).toContain('<Language code="en-US" ttsProvider="Google" voice="en-US-Chirp3-HD-Aoede"');
     expect(xml).toContain('<Language code="es-US" ttsProvider="Google" voice="es-US-Neural2-A"');
-    expect(xml).toContain('<Language code="es-ES" ttsProvider="Google" voice="es-US-Neural2-A"');
+    expect(xml).not.toContain('code="es-ES"');
     expect(xml).not.toContain("<Failover");
     expect(xml).toContain('welcomeGreeting="Charcoal Bar, Palm Desert, this is Elena speaking, how may I help you?"');
   });
