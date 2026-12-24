@@ -7,6 +7,8 @@ import type { Store } from "../store.js";
 import type { Handoff, Outcome } from "../types.js";
 import { evaluateAvailability, normalizeServiceTime, speakAlternatives } from "./availability.js";
 import { draftFollowUp, draftQuote } from "./drafts.js";
+import { cancelReservation, findReservations, modifyReservation } from "../reservations.js";
+import type { Reservation } from "../types.js";
 import { speakDayHours, speakWeekHours } from "./hours.js";
 import { searchMenu } from "./menu.js";
 import { scoreLead } from "./scoring.js";
@@ -94,6 +96,49 @@ export const toolSpecs: ToolSpec[] = [
         callerConfirmed: { type: "boolean" },
       },
       required: ["date", "time", "partySize", "name", "phone", "callerConfirmed"],
+    },
+  },
+  {
+    name: "find_reservation",
+    description:
+      "Find the caller's existing active reservation by name and/or phone number (optionally a date). Returns reservation ids to use with modify_reservation or cancel_reservation. Never read any code aloud.",
+    parameters: {
+      ...objectSchema,
+      properties: {
+        name: { type: "string" },
+        phone: { type: "string" },
+        date: { type: "string", description: "Optional current reservation date, YYYY-MM-DD." },
+      },
+      required: [],
+    },
+  },
+  {
+    name: "modify_reservation",
+    description:
+      "Move or change an existing reservation (day, time, party size, or notes) after the caller confirms the change. Pass only the fields that change. If the new slot is full, returns nearby open times.",
+    parameters: {
+      ...objectSchema,
+      properties: {
+        reservationId: { type: "string" },
+        date: { type: "string", description: "New date, YYYY-MM-DD." },
+        time: { type: "string", description: "New time, 24-hour HH:MM." },
+        partySize: { type: "integer" },
+        notes: { type: "string" },
+        callerConfirmed: { type: "boolean" },
+      },
+      required: ["reservationId", "callerConfirmed"],
+    },
+  },
+  {
+    name: "cancel_reservation",
+    description: "Cancel an existing reservation after the caller confirms they want to cancel it.",
+    parameters: {
+      ...objectSchema,
+      properties: {
+        reservationId: { type: "string" },
+        callerConfirmed: { type: "boolean" },
+      },
+      required: ["reservationId", "callerConfirmed"],
     },
   },
   {
@@ -256,6 +301,12 @@ export async function executeTool(name: string, raw: unknown, ctx: ToolContext):
       return availability(raw, ctx);
     case "create_reservation":
       return reservation(raw, ctx);
+    case "find_reservation":
+      return findReservationTool(raw, ctx);
+    case "modify_reservation":
+      return modifyReservationTool(raw, ctx);
+    case "cancel_reservation":
+      return cancelReservationTool(raw, ctx);
     case "create_expo_lead":
       return lead(raw, ctx);
     case "flag_for_chef":
@@ -388,6 +439,94 @@ function reservation(raw: unknown, ctx: ToolContext): Record<string, unknown> {
     phone: speakPhone(saved.phone),
     holdMinutes: ctx.restaurant.policies.holdMinutes,
   };
+}
+
+const findSchema = z.object({
+  name: z.string().optional(),
+  phone: z.string().optional(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+});
+
+const modifySchema = z.object({
+  reservationId: z.string().min(1),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  time: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+  partySize: z.number().int().positive().max(500).optional(),
+  notes: z.string().optional(),
+  callerConfirmed: z.boolean(),
+});
+
+const cancelSchema = z.object({
+  reservationId: z.string().min(1),
+  callerConfirmed: z.boolean(),
+});
+
+function describeReservation(reservation: Reservation, ctx: ToolContext): Record<string, unknown> {
+  return {
+    reservationId: reservation.id,
+    date: reservation.date,
+    time: reservation.time,
+    spokenWhen: `${formatSpokenDate(reservation.date, ctx.restaurant.timezone, ctx.now)} at ${formatSpokenTime(reservation.time)}`,
+    partySize: reservation.partySize,
+    name: reservation.name,
+    phone: speakPhone(reservation.phone),
+    notes: reservation.notes,
+  };
+}
+
+function findReservationTool(raw: unknown, ctx: ToolContext): Record<string, unknown> {
+  const parsed = findSchema.safeParse(raw);
+  if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
+  const matches = findReservations(ctx.store, parsed.data).filter((item) => item.restaurantId === ctx.restaurant.id);
+  if (!matches.length) {
+    return {
+      ok: true,
+      found: 0,
+      reservations: [],
+      message: "No matching active reservation. Ask for the name and phone number it was booked under, or offer to take a message for the host.",
+    };
+  }
+  return { ok: true, found: matches.length, reservations: matches.map((item) => describeReservation(item, ctx)) };
+}
+
+function modifyReservationTool(raw: unknown, ctx: ToolContext): Record<string, unknown> {
+  const parsed = modifySchema.safeParse(raw);
+  if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
+  if (!parsed.data.callerConfirmed) {
+    return { ok: false, error: "caller_has_not_confirmed", message: "Read the change back and wait for a yes before modifying." };
+  }
+  const { reservationId, callerConfirmed: _confirmed, ...changes } = parsed.data;
+  const result = modifyReservation(ctx.restaurant, ctx.store, { id: reservationId, ...changes }, ctx.now);
+  if (!result.ok) {
+    return {
+      ok: false,
+      available: false,
+      error: result.reason,
+      message: result.message,
+      alternatives: result.alternatives,
+      alternativeSpeech: result.alternatives.length ? speakAlternatives(result.alternatives) : undefined,
+      alternativeDate: result.alternativeDate,
+    };
+  }
+  ctx.setReservationId(result.reservation.id);
+  ctx.setOutcome("reservation");
+  return { ok: true, available: true, ...describeReservation(result.reservation, ctx), previous: result.previous };
+}
+
+function cancelReservationTool(raw: unknown, ctx: ToolContext): Record<string, unknown> {
+  const parsed = cancelSchema.safeParse(raw);
+  if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
+  if (!parsed.data.callerConfirmed) {
+    return { ok: false, error: "caller_has_not_confirmed", message: "Confirm with the caller before canceling." };
+  }
+  const existing = ctx.store.getReservation(parsed.data.reservationId);
+  if (existing && existing.restaurantId !== ctx.restaurant.id) {
+    return { ok: false, error: "not_found", message: "I couldn't find an active reservation to cancel." };
+  }
+  const result = cancelReservation(ctx.store, parsed.data.reservationId, ctx.now);
+  if (!result.ok) return { ok: false, error: result.error, message: result.message };
+  ctx.setReservationId(result.reservation.id);
+  return { ok: true, canceled: true, ...describeReservation(result.reservation, ctx) };
 }
 
 function lead(raw: unknown, ctx: ToolContext): Record<string, unknown> {

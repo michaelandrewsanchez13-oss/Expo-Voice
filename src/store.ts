@@ -80,11 +80,42 @@ export class Store {
     return reservation;
   }
 
-  seatsUsed(date: string, time: string): number {
+  seatsUsed(date: string, time: string, excludeId?: string): number {
     this.reload();
     return this.data.reservations
-      .filter((reservation) => reservation.date === date && reservation.time === time && reservation.status === "confirmed")
+      .filter(
+        (reservation) =>
+          reservation.date === date && reservation.time === time && reservation.status === "confirmed" && reservation.id !== excludeId,
+      )
       .reduce((sum, reservation) => sum + reservation.partySize, 0);
+  }
+
+  updateReservation(id: string, patch: Partial<Reservation>): Reservation | undefined {
+    this.reload();
+    const reservation = this.data.reservations.find((item) => item.id === id);
+    if (!reservation) return undefined;
+    Object.assign(reservation, patch);
+    this.persist();
+    return reservation;
+  }
+
+  /** Active (non-canceled) reservations matching name (case-insensitive substring), phone (normalized digits), and/or date. */
+  findReservations(query: { name?: string; phone?: string; date?: string }): Reservation[] {
+    this.reload();
+    const name = query.name?.trim().toLowerCase();
+    const phoneDigits = (query.phone ?? "").replace(/\D/g, "");
+    return this.data.reservations.filter((reservation) => {
+      if (reservation.status !== "confirmed") return false;
+      if (query.date && reservation.date !== query.date) return false;
+      if (name && !reservation.name.toLowerCase().includes(name)) return false;
+      if (phoneDigits) {
+        const stored = reservation.phone.replace(/\D/g, "");
+        const wanted = phoneDigits.length === 11 && phoneDigits.startsWith("1") ? phoneDigits.slice(1) : phoneDigits;
+        const have = stored.length === 11 && stored.startsWith("1") ? stored.slice(1) : stored;
+        if (!have.includes(wanted)) return false;
+      }
+      return true;
+    });
   }
 
   addLead(lead: Lead): Lead {

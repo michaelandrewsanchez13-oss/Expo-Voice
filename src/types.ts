@@ -57,7 +57,10 @@ export type Reservation = {
   notes: string;
   callSid: string;
   createdAt: string;
-  status: "confirmed";
+  status: "confirmed" | "canceled";
+  /** Set when the reservation was moved or changed on a later call. */
+  updatedAt?: string;
+  canceledAt?: string;
 };
 
 export type LeadTemperature = "hot" | "warm" | "cold";

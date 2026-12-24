@@ -42,6 +42,7 @@ export function evaluateAvailability(
   rawTime: string,
   partySize: number,
   now: Date,
+  excludeReservationId?: string,
 ): Availability {
   const time = normalizeServiceTime(restaurant, date, rawTime);
   if (partySize > restaurant.policies.maxPartyOnPhone) {
@@ -75,7 +76,7 @@ export function evaluateAvailability(
   }
   const window = windows.find((item) => fitsWindow(item, time, restaurant.policies.lastSeatingMinutesBeforeClose));
   if (!window) {
-    const alternatives = suggest(restaurant, store, date, time, partySize).slice(0, 3);
+    const alternatives = suggest(restaurant, store, date, time, partySize, excludeReservationId).slice(0, 3);
     const late = windows.some((item) => minutesOfDay(time) >= minutesOfDay(item.open) && minutesOfDay(time) <= minutesOfDay(item.close));
     return {
       ok: true,
@@ -87,10 +88,10 @@ export function evaluateAvailability(
         : "That time is outside service.",
     };
   }
-  const used = store.seatsUsed(date, time);
+  const used = store.seatsUsed(date, time, excludeReservationId);
   const remaining = restaurant.capacity.seatsPerSlot - used;
   if (remaining < partySize) {
-    const alternatives = suggest(restaurant, store, date, time, partySize).filter((slot) => slot !== time).slice(0, 3);
+    const alternatives = suggest(restaurant, store, date, time, partySize, excludeReservationId).filter((slot) => slot !== time).slice(0, 3);
     return {
       ok: true,
       available: false,
@@ -102,14 +103,14 @@ export function evaluateAvailability(
   return { ok: true, available: true, seatsRemaining: remaining - partySize };
 }
 
-export function suggest(restaurant: Restaurant, store: Store, date: string, around: string, partySize: number): string[] {
+export function suggest(restaurant: Restaurant, store: Store, date: string, around: string, partySize: number, excludeReservationId?: string): string[] {
   const windows = windowsFor(restaurant, date);
   const slots: string[] = [];
   for (const window of windows) {
     const last = minutesOfDay(window.close) - restaurant.policies.lastSeatingMinutesBeforeClose;
     for (let cursor = minutesOfDay(window.open); cursor <= last; cursor += 30) {
       const slot = padTime(Math.floor(cursor / 60), cursor % 60);
-      if (store.seatsUsed(date, slot) + partySize <= restaurant.capacity.seatsPerSlot) slots.push(slot);
+      if (store.seatsUsed(date, slot, excludeReservationId) + partySize <= restaurant.capacity.seatsPerSlot) slots.push(slot);
     }
   }
   const target = minutesOfDay(around);

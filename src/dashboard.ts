@@ -186,10 +186,16 @@ function orderCard(order: KitchenTicket): string {
   </article>`;
 }
 
+function reservationStatusLabel(reservation: Reservation): string {
+  if (reservation.status === "canceled") return " · CANCELED";
+  if (reservation.updatedAt) return " · MODIFIED";
+  return "";
+}
+
 function reservationCard(reservation: Reservation, restaurant: Restaurant): string {
   const when = formatSpokenDate(reservation.date, restaurant.timezone);
   return `<article class="card">
-    <div class="row"><strong>${escapeHtml(reservation.name)} · party of ${reservation.partySize}</strong><span>${escapeHtml(reservation.code)}</span></div>
+    <div class="row"><strong>${escapeHtml(reservation.name)} · party of ${reservation.partySize}</strong><span>${escapeHtml(reservation.code)}${reservationStatusLabel(reservation)}</span></div>
     <p>${escapeHtml(when)} at ${escapeHtml(formatSpokenTime(reservation.time))} · ${escapeHtml(speakPhone(reservation.phone))}</p>
     ${reservation.notes ? `<p class="when">${escapeHtml(reservation.notes)}</p>` : ""}
   </article>`;
