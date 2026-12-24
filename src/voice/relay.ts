@@ -42,7 +42,7 @@ type RelayMessage = {
 
 export function attachRelay(server: Server, deps: RelayDeps): WebSocketServer {
   const wss = new WebSocketServer({ noServer: true });
-  mountWebSocket(server, "/voice/relay", wss);
+  mountWebSocket(server, "/voice/relay", wss, (request) => validSocket(request, deps.env));
   wss.on("connection", (socket, request) => {
     if (!validSocket(request, deps.env)) {
       console.error("ConversationRelay rejected connection: invalid signature", { path: request.url ?? "" });

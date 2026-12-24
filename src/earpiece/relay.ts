@@ -17,7 +17,7 @@ type RelayMessage = {
 export function attachEarpiece(server: Server, hub: EarpieceHub | (() => EarpieceHub), env: Env): WebSocketServer {
   const current = () => (typeof hub === "function" ? hub() : hub);
   const wss = new WebSocketServer({ noServer: true });
-  mountWebSocket(server, "/earpiece/relay", wss);
+  mountWebSocket(server, "/earpiece/relay", wss, (request) => validSocket(request, env));
   wss.on("connection", (socket, request) => {
     if (!validSocket(request, env)) {
       console.error("Earpiece relay rejected connection: invalid signature");

@@ -2,6 +2,7 @@ import type { Env } from "../env.js";
 import type { Restaurant } from "../restaurant.js";
 import type { Handoff } from "../types.js";
 import { elenaVoices, type TtsProviderName, type TtsVoice } from "./voices.js";
+import { hintsAttribute } from "./hints.js";
 
 export function buildConversationRelayTwiml(input: {
   restaurant: Restaurant;
@@ -21,7 +22,7 @@ export function buildConversationRelayTwiml(input: {
     : { provider: (voice.ttsProvider === "ElevenLabs" ? "ElevenLabs" : "Google") as TtsProviderName, voice: voice.voice, code: "en-US" };
   // One Spanish voice: es-US only. Declaring es-ES with es-US-Neural2-A triggers Twilio 64101 (invalid tts settings).
   const spanish = pair?.es ?? { provider: "Google", voice: "es-US-Neural2-A", code: "es-US" as const };
-  const hints = [input.restaurant.name, input.restaurant.city, "El Paseo", "español", "spanish", ...input.restaurant.menu.map((item) => item.name)].join(", ");
+  const hints = hintsAttribute(input.restaurant);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Connect action="${escapeXml(input.actionUrl)}">

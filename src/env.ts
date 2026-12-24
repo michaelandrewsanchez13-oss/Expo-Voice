@@ -22,6 +22,7 @@ export type Env = {
   humanTransferNumber: string | null;
   dashboardToken: string | null;
   skipTwilioSignature: boolean;
+  allowUnsignedTwilio: boolean;
   demoRoutes: boolean;
   kitchenWebhookUrl: string | null;
   kitchenSmsNumber: string | null;
@@ -73,7 +74,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     twilioPhoneNumber: twilioNumber ? normalizePhone(twilioNumber) ?? twilioNumber : null,
     humanTransferNumber: transfer ? normalizePhone(transfer) ?? transfer : null,
     dashboardToken: blank(source.DASHBOARD_TOKEN),
-    skipTwilioSignature: flag(source.SKIP_TWILIO_SIGNATURE, true),
+    skipTwilioSignature: flag(source.SKIP_TWILIO_SIGNATURE, !blank(source.TWILIO_AUTH_TOKEN)),
+    allowUnsignedTwilio: flag(source.ALLOW_UNSIGNED_TWILIO, false),
     demoRoutes: flag(source.DEMO_ROUTES, true),
     kitchenWebhookUrl: blank(source.KITCHEN_WEBHOOK_URL),
     kitchenSmsNumber: kitchenSms ? normalizePhone(kitchenSms) : null,
