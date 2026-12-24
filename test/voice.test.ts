@@ -28,6 +28,8 @@ describe("Elena ConversationRelay voice", () => {
     expect(xml).toContain('speechTimeout="2000"');
     expect(xml).toContain('eotThreshold="0.85"');
     expect(xml).toContain('ignoreBackchannel="true"');
+    expect(xml).toContain('interruptSensitivity="low"');
+    expect(xml).toContain('echoPromptFiltering="true"');
     expect(xml).toContain('<Language code="en-US" ttsProvider="Google" voice="en-US-Chirp3-HD-Aoede"');
     expect(xml).toContain('<Language code="es-US" ttsProvider="Google" voice="es-US-Neural2-A"');
     expect(xml).not.toContain('code="es-ES"');

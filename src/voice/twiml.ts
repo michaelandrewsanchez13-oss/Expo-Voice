@@ -25,7 +25,7 @@ export function buildConversationRelayTwiml(input: {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Connect action="${escapeXml(input.actionUrl)}">
-    <ConversationRelay url="${escapeXml(input.wsUrl)}" welcomeGreeting="${escapeXml(input.restaurant.greeting)}" ttsLanguage="en-US" transcriptionLanguage="multi" ttsProvider="${escapeXml(english.provider)}" voice="${escapeXml(english.voice)}" transcriptionProvider="Deepgram" speechModel="nova-3-general" turnDetection="true" turnMinSilence="700" speechTimeout="2000" eotThreshold="0.85" ignoreBackchannel="true" interruptible="${escapeXml(voice.interruptible)}" hints="${escapeXml(hints)}" dtmfDetection="true" applicationReconnect="true">
+    <ConversationRelay url="${escapeXml(input.wsUrl)}" welcomeGreeting="${escapeXml(input.restaurant.greeting)}" ttsLanguage="en-US" transcriptionLanguage="multi" ttsProvider="${escapeXml(english.provider)}" voice="${escapeXml(english.voice)}" transcriptionProvider="Deepgram" speechModel="nova-3-general" turnDetection="true" turnMinSilence="700" speechTimeout="2000" eotThreshold="0.85" ignoreBackchannel="true" interruptSensitivity="low" echoPromptFiltering="true" interruptible="${escapeXml(voice.interruptible)}" hints="${escapeXml(hints)}" dtmfDetection="true" applicationReconnect="true">
       ${languageNoun(english, "en-US,es-US", "en-US")}
       ${languageNoun(spanish, "mesa, alergia, reserva, horario", "es-US")}
       <Parameter name="restaurantId" value="${escapeXml(input.restaurant.id)}" />
