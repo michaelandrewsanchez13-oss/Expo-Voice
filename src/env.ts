@@ -56,7 +56,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     port: Number(source.PORT || 4317),
     publicBaseUrl: blank(source.PUBLIC_BASE_URL)?.replace(/\/$/, "") ?? null,
     restaurantConfig: blank(source.RESTAURANT_CONFIG) ?? "restaurants/mesa-verde.yaml",
-    storePath: path.resolve(repoRoot, blank(source.STORE_PATH) ?? "data/store.json"),
+    storePath: blank(source.STORE_PATH)
+      ? path.resolve(repoRoot, blank(source.STORE_PATH)!)
+      : blank(source.DATA_DIR)
+        ? path.join(path.resolve(blank(source.DATA_DIR)!), "store.json")
+        : path.resolve(repoRoot, "data/store.json"),
     llmProvider: provider as LlmChoice,
     openAiKey: blank(source.OPENAI_API_KEY),
     openAiModel: blank(source.OPENAI_MODEL) ?? "gpt-4o-mini",

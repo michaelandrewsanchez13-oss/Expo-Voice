@@ -1,3 +1,4 @@
+import { dataFile, readJson, writeJsonAtomic } from "../storage/persist.js";
 /**
  * Rolling in-memory recorder of recent phone calls for review.
  * Stores only a short call tag (first 8 chars of the call id), never caller phone numbers.
@@ -33,7 +34,19 @@ export class CallRecorder {
   private calls: ReviewCall[] = [];
   private active = new Map<string, ReviewCall>();
 
-  constructor(private readonly limit = REVIEW_CALL_LIMIT, private readonly now: () => Date = () => new Date()) {}
+  constructor(
+    private readonly limit = REVIEW_CALL_LIMIT,
+    private readonly now: () => Date = () => new Date(),
+    private readonly file: string | null = null,
+  ) {
+    const saved = readJson<ReviewCall[]>(this.file);
+    if (Array.isArray(saved)) this.calls = saved.filter((call) => call && Array.isArray(call.turns)).slice(-this.limit);
+  }
+
+  private save(): void {
+    if (!this.file) return;
+    writeJsonAtomic(this.file, this.calls.slice(-this.limit));
+  }
 
   start(callTag: string): void {
     const call: ReviewCall = {
@@ -69,6 +82,7 @@ export class CallRecorder {
     call.endedAt = this.now().toISOString();
     summarize(call);
     this.active.delete(callTag);
+    this.save();
     return call;
   }
 
@@ -87,4 +101,5 @@ export function summarize(call: ReviewCall): void {
 }
 
 /** Shared recorder used by the relay and the review endpoint. */
-export const callRecorder = new CallRecorder();
+/** Shared recorder used by the relay and the review endpoint. Persists the last 50 calls when DATA_DIR is set. */
+export const callRecorder = new CallRecorder(REVIEW_CALL_LIMIT, () => new Date(), dataFile("review-calls"));
