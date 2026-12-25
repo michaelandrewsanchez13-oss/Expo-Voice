@@ -150,4 +150,41 @@ describe("demo and judge views", () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("accepts the /demo takeout payload without a table and labels it Takeout", async () => {
+    const { url } = await boot();
+    await post(`${url}/api/demo/reset`);
+    const html = await (await fetch(`${url}/demo`, { headers: { "x-expo-token": TOKEN } })).text();
+    expect(html).toContain('diningOption: "TAKEOUT", table: { name: "pickup" }');
+    const res = await post(`${url}/api/pos/orders`, {
+      guid: "demo-takeout",
+      source: "Toast simulator",
+      diningOption: "TAKEOUT",
+      checks: [{ selections: [{ item: { guid: "cucumber" }, quantity: 1, specialRequest: "sesame allergy" }, { item: { guid: "karaage" }, quantity: 1 }] }],
+    });
+    expect(res.status).toBe(200);
+    const state = (await (await fetch(`${url}/api/judge/state`)).json()) as { pass: { tickets: Array<{ source: string; table: string; allergyGate: string | null }> } };
+    expect(state.pass.tickets).toHaveLength(1);
+    expect(state.pass.tickets[0].source).toBe("takeout");
+    expect(state.pass.tickets[0].allergyGate).toBe("Waiting on station receipt");
+    await post(`${url}/api/earpiece/hear`, { role: "cold", text: "Oído" });
+    const verify = (await (await post(`${url}/api/kitchen/command`, { text: "Verify allergy pickup" })).json()) as { ok: boolean };
+    expect(verify.ok).toBe(true);
+    const after = (await (await fetch(`${url}/api/judge/state`)).json()) as { pass: { tickets: Array<{ allergyGate: string | null }> } };
+    expect(after.pass.tickets[0].allergyGate).toBe("Chef verified");
+    for (const path of ["/judge", "/demo", "/pass"]) {
+      const page = await (await fetch(`${url}${path}`, { headers: { "x-expo-token": TOKEN } })).text();
+      expect(page, path).toContain('ticket.source === "takeout" || String(ticket.table).toLowerCase() === "pickup"');
+    }
+  });
+
+  it("does not duplicate an already-open dine-in table from the POS simulator", async () => {
+    const { url } = await boot();
+    await post(`${url}/api/demo/reset`);
+    expect((await post(`${url}/api/pos/orders`, TABLE_4)).status).toBe(200);
+    const dup = (await (await post(`${url}/api/pos/orders`, TABLE_4)).json()) as { duplicate?: boolean };
+    expect(dup.duplicate).toBe(true);
+    const state = (await (await fetch(`${url}/api/judge/state`)).json()) as { pass: { tickets: Array<{ table: string }> } };
+    expect(state.pass.tickets.filter((t) => t.table === "4")).toHaveLength(1);
+  });
 });

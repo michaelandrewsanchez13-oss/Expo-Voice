@@ -74,7 +74,7 @@ export function renderPass(): string {
       return m + ":" + String(s).padStart(2, "0");
     }
     function title(ticket) {
-      if (ticket.source === "takeout") return "Takeout" + (ticket.pickup ? " · " + ticket.pickup : "");
+      if (ticket.source === "takeout" || String(ticket.table).toLowerCase() === "pickup") return "Takeout" + (ticket.pickup ? " · " + ticket.pickup : "");
       return "Table " + ticket.table;
     }
     function paint(state) {

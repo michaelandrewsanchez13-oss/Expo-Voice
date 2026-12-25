@@ -379,6 +379,13 @@ export function createApp(deps: AppDeps): express.Express {
     }
     try {
       const order = toastAdapter.parse(req.body);
+      const openDuplicate =
+        order.source !== "takeout" &&
+        desk.pass.snapshot().tickets.some((ticket) => ticket.source !== "takeout" && String(ticket.table) === String(order.table));
+      if (openDuplicate) {
+        res.json({ ok: true, duplicate: true, table: order.table, message: `Table ${order.table} is already open on the pass.`, simulator: true });
+        return;
+      }
       const number = desk.acceptPos(order);
       res.json({ ok: true, number, simulator: true });
     } catch (error) {

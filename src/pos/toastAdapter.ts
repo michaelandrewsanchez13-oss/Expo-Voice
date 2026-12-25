@@ -26,12 +26,13 @@ export const toastAdapter: PosAdapter = {
   parse(body: unknown): CanonicalOrder {
     if (!body || typeof body !== "object") throw new Error("Toast simulator payload must be an object.");
     const order = body as ToastOrder;
-    const table = String(order.table?.name ?? order.table?.guid ?? "").trim();
+    const dining = (order.diningOption ?? "").toUpperCase();
+    const takeout = dining === "TAKEOUT" || dining === "PICKUP";
+    const table = String(order.table?.name ?? order.table?.guid ?? "").trim() || (takeout ? "pickup" : "");
     if (!table) throw new Error("Toast simulator order needs a table name.");
     const selections = (order.checks ?? []).flatMap((check) => check.selections ?? []);
     if (!selections.length) throw new Error("Toast simulator order has no selections.");
-    const dining = (order.diningOption ?? "").toUpperCase();
-    const source = dining === "WALK_IN" || dining === "BAR" ? "walk-in" : "pos";
+    const source = takeout || table.toLowerCase() === "pickup" ? "takeout" : dining === "WALK_IN" || dining === "BAR" ? "walk-in" : "pos";
     return {
       externalId: String(order.guid ?? `toast_${table}`),
       source,
